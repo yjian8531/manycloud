@@ -33,6 +33,16 @@ public class FinanceController {
         return financeService.queryList(queryListSO);
     }
 
+    /**
+     * 导出账单明细列表数据
+     * @param queryListSO
+     * @return
+     */
+    @PostMapping(value = "/derive/query/list")
+    public void deriveQueryList(HttpServletResponse response, @RequestBody QueryListSO queryListSO){
+        financeService.deriveQueryList(response,queryListSO);
+    }
+
 
     /**
      * 获取市场推广用户

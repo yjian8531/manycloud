@@ -18,6 +18,13 @@ public interface FinanceService {
      */
     ResultMessage queryList(QueryListSO queryListSO);
 
+    /**
+     * 导出账单明细列表数据
+     * @param response
+     * @param queryListSO
+     */
+    void deriveQueryList(HttpServletResponse response, QueryListSO queryListSO);
+
 
     /**
      * 获取市场推广用户

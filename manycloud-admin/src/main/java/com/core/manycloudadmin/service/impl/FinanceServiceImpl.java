@@ -83,6 +83,78 @@ public class FinanceServiceImpl implements FinanceService {
 
 
     /**
+     * 导出账单明细列表数据
+     * @param response
+     * @param queryListSO
+     */
+    @Override
+    public void deriveQueryList(HttpServletResponse response, QueryListSO queryListSO) {
+        //空字符串统一按不筛选处理，避免传""导致 and tag='' 查不出数据
+        if(queryListSO.getTag() != null && queryListSO.getTag().trim().isEmpty()){
+            queryListSO.setTag(null);
+        }
+        if(queryListSO.getProductNo() != null && queryListSO.getProductNo().trim().isEmpty()){
+            queryListSO.setProductNo(null);
+        }
+        if(queryListSO.getEmail() != null && queryListSO.getEmail().trim().isEmpty()){
+            queryListSO.setEmail(null);
+        }
+        if(queryListSO.getStartTime() != null && queryListSO.getStartTime().trim().isEmpty()){
+            queryListSO.setStartTime(null);
+        }
+        if(queryListSO.getEndTime() != null && queryListSO.getEndTime().trim().isEmpty()){
+            queryListSO.setEndTime(null);
+        }
+        List<List<String>> excelData = new ArrayList<>();
+        //表头数据
+        List<String> header = new ArrayList<>();
+        header.add("账单号");
+        header.add("收支类型");
+        header.add("标签");
+        header.add("金额");
+        header.add("用户邮箱");
+        header.add("IP");
+        header.add("实例ID");
+        header.add("创建时间");
+        excelData.add(header);
+
+        List<FinanceDetailListVO> list = financeDetailMapper.selectList(null,queryListSO.getDirection(),queryListSO.getTag(),
+                queryListSO.getStartTime(),queryListSO.getEndTime(),queryListSO.getProductNo(),queryListSO.getEmail());
+        for(FinanceDetailListVO financeDetail : list){
+            List<String> content = new ArrayList<>();
+            content.add(financeDetail.getFinanceNo());
+            String direction = "";
+            if(financeDetail.getDirection() == 0){
+                direction = "收入";
+            }else if(financeDetail.getDirection() == 1){
+                direction = "支出";
+            }
+            content.add(direction);
+            content.add(financeDetail.getTag());
+            content.add(financeDetail.getMoneyNum() == null ? "" : financeDetail.getMoneyNum().toPlainString());
+            content.add(financeDetail.getEmail());
+            content.add(financeDetail.getIp());
+            content.add(financeDetail.getInstanceId());
+            if(financeDetail.getCreateTime() != null){
+                content.add(DateUtil.dateStr4(financeDetail.getCreateTime()));
+            }else{
+                content.add("");
+            }
+            excelData.add(content);
+        }
+
+        String sheetName = "财务账单明细";
+        String fileName = "FinanceDetail.xls";
+        try{
+            ExcelUtil.exportExcel(response, excelData, sheetName, fileName, 15);
+        }catch (Exception e){
+            e.printStackTrace();
+            log.info("导出财务账单明细Execl异常:{}",e.getMessage());
+        }
+    }
+
+
+    /**
      * 获取市场推广用户
      * @return
      */
