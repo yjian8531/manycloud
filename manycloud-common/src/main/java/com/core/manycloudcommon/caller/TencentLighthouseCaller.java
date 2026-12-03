@@ -5,6 +5,7 @@ import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.entity.FirewallRule;
 import com.core.manycloudcommon.enums.PowerStateEnum;
 import com.core.manycloudcommon.model.AccountApi;
+import com.core.manycloudcommon.utils.AESUtil;
 import com.core.manycloudcommon.utils.CommonUtil;
 import com.core.manycloudcommon.utils.HttpRequest;
 import com.core.manycloudcommon.utils.StringUtils;
@@ -37,8 +38,8 @@ public class TencentLighthouseCaller implements BaseCaller {
     private String region;
 
     private TencentLighthouseCaller(String secretId, String secretKey, String region) {
-        this.secretId = secretId;
-        this.secretKey = secretKey;
+        this.secretId =  AESUtil.Decrypt(secretId,"E801491D65C44A76");
+        this.secretKey = AESUtil.Decrypt(secretKey,"EF01781D65D45A76");
         this.region = region;
     }
 

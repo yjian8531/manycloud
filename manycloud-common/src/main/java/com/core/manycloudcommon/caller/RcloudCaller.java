@@ -5,6 +5,7 @@ import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.entity.FirewallRule;
 import com.core.manycloudcommon.enums.PowerStateEnum;
 import com.core.manycloudcommon.model.AccountApi;
+import com.core.manycloudcommon.utils.AESUtil;
 import com.core.manycloudcommon.utils.CommonUtil;
 import com.core.manycloudcommon.utils.HttpRequest;
 import com.core.manycloudcommon.utils.StringUtils;
@@ -33,8 +34,8 @@ public class RcloudCaller implements BaseCaller{
     private String url;
 
     private RcloudCaller(String pubKey, String pivKey, String regionId, String url, String projectId){
-        this.pivKey = pivKey;
-        this.pubKey = pubKey;
+        this.pivKey =  AESUtil.Decrypt(pivKey,"EF01781D65D45A76");
+        this.pubKey = AESUtil.Decrypt(pubKey,"E801491D65C44A76");
         this.regionId = regionId;
         this.url = url;
         this.projectId = projectId;

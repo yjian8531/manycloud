@@ -5,10 +5,7 @@ import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.entity.FirewallRule;
 import com.core.manycloudcommon.enums.PowerStateEnum;
 import com.core.manycloudcommon.model.AccountApi;
-import com.core.manycloudcommon.utils.CommonUtil;
-import com.core.manycloudcommon.utils.FileUtil;
-import com.core.manycloudcommon.utils.JSchConnectUtils;
-import com.core.manycloudcommon.utils.StringUtils;
+import com.core.manycloudcommon.utils.*;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
 import lombok.extern.slf4j.Slf4j;
@@ -48,12 +45,12 @@ public class AwsLightSailCaller implements BaseCaller{
                 LightsailClient lightsailClient = LightsailClient.builder().credentialsProvider(() -> new AwsCredentials() {
                     @Override
                     public String accessKeyId() {
-                        return accountApi.getKeyNo();
+                        return AESUtil.Decrypt(accountApi.getKeyNo(),"E801491D65C44A76");
                     }
 
                     @Override
                     public String secretAccessKey() {
-                        return accountApi.getKeySecret();
+                        return AESUtil.Decrypt(accountApi.getKeySecret(),"EF01781D65D45A76");
                     }
                 }).region(Region.of(accountApi.getRegionId()))
                         .build();

@@ -292,20 +292,21 @@
         left join
             t_node_network as nn on nn.id = np.config_id
         where
+            n.status = 0
         <if test="type == 1" >
-            n.continent_id = #{regionId,jdbcType=INTEGER}
+            and n.continent_id = #{regionId,jdbcType=INTEGER}
         </if>
         <if test="type == 2" >
-            n.country_id = #{regionId,jdbcType=INTEGER}
+            and n.country_id = #{regionId,jdbcType=INTEGER}
         </if>
         <if test="type == 3" >
-            n.province_id = #{regionId,jdbcType=INTEGER}
+            and n.province_id = #{regionId,jdbcType=INTEGER}
         </if>
         <if test="type == 4" >
-            n.city_id = #{regionId,jdbcType=INTEGER}
+            and n.city_id = #{regionId,jdbcType=INTEGER}
         </if>
         <if test="type == 5" >
-            n.id = #{regionId,jdbcType=INTEGER}
+            and n.id = #{regionId,jdbcType=INTEGER}
         </if>
         <if test="list != null" >
           and n.id in

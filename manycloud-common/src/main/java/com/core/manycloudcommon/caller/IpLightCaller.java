@@ -4,6 +4,7 @@ import com.core.manycloudcommon.caller.Item.*;
 import com.core.manycloudcommon.caller.so.*;
 import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.model.AccountApi;
+import com.core.manycloudcommon.utils.AESUtil;
 import com.core.manycloudcommon.utils.CommonUtil;
 import com.core.manycloudcommon.utils.HttpRequest;
 import com.core.manycloudcommon.utils.StringUtils;
@@ -32,8 +33,8 @@ public class IpLightCaller implements BaseCaller {
     private String url = "https://api.iplight.net/api/iplt";
 
     private IpLightCaller(String pubKey, String pivKey, String regionId) {
-        this.pivKey = pivKey;
-        this.pubKey = pubKey;
+        this.pivKey =  AESUtil.Decrypt(pivKey,"EF01781D65D45A76");
+        this.pubKey = AESUtil.Decrypt(pubKey,"E801491D65C44A76");
         this.regionId = regionId;
     }
 

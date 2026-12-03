@@ -10,6 +10,7 @@ import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.entity.ALiFirewallRule;
 import com.core.manycloudcommon.enums.PowerStateEnum;
 import com.core.manycloudcommon.model.AccountApi;
+import com.core.manycloudcommon.utils.AESUtil;
 import com.core.manycloudcommon.utils.CommonUtil;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.json.JSONArray;
@@ -46,9 +47,9 @@ public class AliyunCaller implements BaseCaller{
                 try {
                     com.aliyun.teaopenapi.models.Config config = new com.aliyun.teaopenapi.models.Config()
                             // 必填，您的 AccessKey ID
-                            .setAccessKeyId(accountApi.getKeyNo())
+                            .setAccessKeyId(AESUtil.Decrypt(accountApi.getKeyNo(),"E801491D65C44A76"))
                             // 必填，您的 AccessKey Secret
-                            .setAccessKeySecret(accountApi.getKeySecret());
+                            .setAccessKeySecret(AESUtil.Decrypt(accountApi.getKeySecret(),"EF01781D65D45A76"));
                     // 访问的域名
                     config.endpoint = "swas."+accountApi.getRegionId()+".aliyuncs.com";
                     AliyunCaller aliyunCaller = new AliyunCaller(accountApi.getRegionId(),new Client(config));

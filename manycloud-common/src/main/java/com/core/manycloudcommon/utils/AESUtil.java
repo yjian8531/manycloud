@@ -36,7 +36,7 @@ public class AESUtil {
     }
 
     // 解密
-    public static String Decrypt(String sSrc, String sKey) throws Exception {
+    public static String Decrypt(String sSrc, String sKey){
         try {
             // 判断Key是否正确
             if (sKey == null) {

@@ -226,7 +226,7 @@
     left join
         t_region_city as cy on cy.id = n.city_id
 	left join
-		t_node_price as np on np.node_id = nm.node_id and np.period = 1 and np.config_id = nm.id and np.config_type = 'model'
+		t_node_price as np on np.node_id = nm.node_id and (np.period = 1 or np.period = 2) and np.config_id = nm.id and np.config_type = 'model'
 	where
       n.status = 0
     <if test="list != null" >

@@ -5,6 +5,7 @@ import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.entity.FirewallRule;
 import com.core.manycloudcommon.enums.PowerStateEnum;
 import com.core.manycloudcommon.model.AccountApi;
+import com.core.manycloudcommon.utils.AESUtil;
 import com.core.manycloudcommon.utils.CommonUtil;
 import com.core.manycloudcommon.utils.HttpRequest;
 import com.core.manycloudcommon.utils.StringUtils;
@@ -52,7 +53,7 @@ public class AkamaiCaller implements BaseCaller{
     private AkamaiCaller(String region, String account, String apiKey){
         this.region = region;
         this.account = account;
-        this.token = apiKey;
+        this.token = AESUtil.Decrypt(apiKey,"E801491D65C44A76");
     }
 
     public String getImage(){

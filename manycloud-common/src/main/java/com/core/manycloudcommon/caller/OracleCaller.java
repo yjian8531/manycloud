@@ -5,6 +5,7 @@ import com.core.manycloudcommon.caller.vo.*;
 import com.core.manycloudcommon.entity.FirewallRule;
 import com.core.manycloudcommon.enums.PowerStateEnum;
 import com.core.manycloudcommon.model.AccountApi;
+import com.core.manycloudcommon.utils.AESUtil;
 import com.core.manycloudcommon.utils.CommonUtil;
 import com.core.manycloudcommon.utils.JSchConnectUtils;
 import com.core.manycloudcommon.utils.StringUtils;
@@ -56,7 +57,7 @@ public class OracleCaller implements BaseCaller{
     public static OracleCaller getClient(AccountApi accountApi){
         if(oracleCallerMap.get(accountApi.getAccount()+":"+accountApi.getRegionId()) == null){
             synchronized(OracleCaller.class){
-                OracleCaller oracleCaller = new OracleCaller(accountApi.getRegionId(),accountApi.getAccount(),accountApi.getKeyNo());
+                OracleCaller oracleCaller = new OracleCaller(accountApi.getRegionId(),accountApi.getAccount(), accountApi.getKeyNo());
                 oracleCallerMap.put(accountApi.getAccount()+":"+accountApi.getRegionId(),oracleCaller);
             }
             return oracleCallerMap.get(accountApi.getAccount()+":"+accountApi.getRegionId());
