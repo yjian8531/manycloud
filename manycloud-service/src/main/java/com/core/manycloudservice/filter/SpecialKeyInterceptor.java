@@ -1,7 +1,9 @@
 package com.core.manycloudservice.filter;
 
+import com.core.manycloudcommon.entity.ApiIpWhitelist;
 import com.core.manycloudcommon.entity.SpecialUserKey;
 import com.core.manycloudcommon.entity.UserInfo;
+import com.core.manycloudcommon.mapper.ApiIpWhitelistMapper;
 import com.core.manycloudcommon.mapper.SpecialUserKeyMapper;
 import com.core.manycloudcommon.mapper.UserInfoMapper;
 import com.core.manycloudcommon.utils.ResultMessage;
@@ -15,10 +17,12 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.util.List;
 
 /**
  * /api/** 开放接口鉴权拦截器
- * 通过请求头 X-Private-Key 校验特殊用户(user.type=4)，通过后把 userId 放到 request 属性 specialUserId 上
+ * 1. IP白名单校验(t_api_ip_whitelist，每次实时查库)
+ * 2. 通过请求头 X-Private-Key 校验特殊用户(user.type=4)，通过后把 userId 放到 request 属性 specialUserId 上
  */
 @Slf4j
 @Component
@@ -39,9 +43,20 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
     @Autowired
     private UserInfoMapper userInfoMapper;
 
+    @Autowired
+    private ApiIpWhitelistMapper apiIpWhitelistMapper;
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object o) throws Exception {
 
+        // 1. IP白名单校验
+        String ip = getClientIp(request);
+        if(!isIpAllowed(ip)){
+            log.warn("/api/ IP白名单拦截, ip={}", ip);
+            return reject(response, "ip_not_allowed");
+        }
+
+        // 2. 私钥校验
         String privateKey = request.getHeader(HEADER_PRIVATE_KEY);
 
         if(StringUtils.isEmpty(privateKey)){
@@ -74,5 +89,45 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
         ResultMessage result = new ResultMessage("2011", msg);
         out.print(JSONObject.fromObject(result).toString());
         return false;
+    }
+
+    /**
+     * IP是否在白名单内(实时查库)
+     */
+    private boolean isIpAllowed(String ip) {
+        List<ApiIpWhitelist> list = apiIpWhitelistMapper.selectEnabledAll();
+        for (ApiIpWhitelist item : list) {
+            if (item.getIp().equals(ip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 取客户端真实IP(与BaseController.getIp逻辑一致)
+     */
+    private String getClientIp(HttpServletRequest request) {
+        String ip = request.getHeader("x-forwarded-for");
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("Proxy-Client-IP");
+        }
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("WL-Proxy-Client-IP");
+        }
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("HTTP_CLIENT_IP");
+        }
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("HTTP_X_FORWARDED_FOR");
+        }
+        if (ip == null || ip.length() == 0 || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+        // 多级代理时取第一个
+        if (ip != null && ip.contains(",")) {
+            ip = ip.split(",")[0].trim();
+        }
+        return ip;
     }
 }
