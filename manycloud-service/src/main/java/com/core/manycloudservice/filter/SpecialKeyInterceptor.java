@@ -3,6 +3,7 @@ package com.core.manycloudservice.filter;
 import com.core.manycloudcommon.entity.ApiIpWhitelist;
 import com.core.manycloudcommon.entity.SpecialUserKey;
 import com.core.manycloudcommon.entity.UserInfo;
+import com.core.manycloudcommon.mapper.ApiIpBlockLogMapper;
 import com.core.manycloudcommon.mapper.ApiIpWhitelistMapper;
 import com.core.manycloudcommon.mapper.SpecialUserKeyMapper;
 import com.core.manycloudcommon.mapper.UserInfoMapper;
@@ -18,6 +19,8 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * /api/** 开放接口鉴权拦截器
@@ -46,6 +49,16 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
     @Autowired
     private ApiIpWhitelistMapper apiIpWhitelistMapper;
 
+    @Autowired
+    private ApiIpBlockLogMapper apiIpBlockLogMapper;
+
+    /** 拦截日志异步落库线程池（拒绝路径不阻塞请求线程，挂了也不影响拦截本身） */
+    private static final ExecutorService BLOCK_LOG_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "api-block-log");
+        t.setDaemon(true);
+        return t;
+    });
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object o) throws Exception {
 
@@ -53,6 +66,7 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
         String ip = getClientIp(request);
         if(!isIpAllowed(ip)){
             log.warn("/api/ IP白名单拦截, ip={}", ip);
+            saveBlockLog(new RequestWrapper(request), ip, "ip_not_allowed");
             return reject(response, "ip_not_allowed");
         }
 
@@ -60,18 +74,21 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
         String privateKey = request.getHeader(HEADER_PRIVATE_KEY);
 
         if(StringUtils.isEmpty(privateKey)){
+            saveBlockLog(new RequestWrapper(request), ip, "missing_private_key");
             return reject(response, "missing_private_key");
         }
 
         // 查启用中的私钥记录(status=0)
         SpecialUserKey key = specialUserKeyMapper.selectByPrivateKey(privateKey);
         if(key == null){
+            saveBlockLog(new RequestWrapper(request), ip, "invalid_private_key");
             return reject(response, "invalid_private_key");
         }
 
         // 校验对应用户存在且为特殊用户(type=4)
         UserInfo userInfo = userInfoMapper.selectById(key.getUserId());
         if(userInfo == null || userInfo.getType() == null || userInfo.getType() != SPECIAL_USER_TYPE){
+            saveBlockLog(new RequestWrapper(request), ip, "invalid_private_key");
             return reject(response, "invalid_private_key");
         }
 
@@ -89,6 +106,34 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
         ResultMessage result = new ResultMessage("2011", msg);
         out.print(JSONObject.fromObject(result).toString());
         return false;
+    }
+
+    /**
+     * 拦截日志异步落库（单线程池，落库失败只记日志不影响拒绝）
+     * 传RequestWrapper是为了body可重复读（拦截器读过后controller还能再读）
+     */
+    private void saveBlockLog(HttpServletRequest request, String ip, String reason) {
+        final String uri = request.getRequestURI();
+        final String method = request.getMethod();
+        String ua = request.getHeader("User-Agent");
+        final String userAgent = ua != null && ua.length() > 490 ? ua.substring(0, 490) : ua;
+        String paramStr = "";
+        try {
+            if(request instanceof RequestWrapper){
+                paramStr = ((RequestWrapper) request).getBodyString();
+            }
+        } catch (Exception ignored) {
+        }
+        final String param = paramStr;
+        BLOCK_LOG_EXECUTOR.execute(() -> {
+            try {
+                log.warn("/api/ 拦截详情, ip={}, uri={}, method={}, ua={}, reason={}, param={}",
+                        ip, uri, method, userAgent, reason, param);
+                apiIpBlockLogMapper.insert(ip, uri, method, userAgent, reason, param);
+            } catch (Exception e) {
+                log.error("/api/ 拦截日志落库失败, ip={}, reason={}, err={}", ip, reason, e.getMessage());
+            }
+        });
     }
 
     /**

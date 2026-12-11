@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.core.manycloudcommon.mapper.ApiIpBlockLogMapper" >
+
+  <insert id="insert" parameterType="map" >
+    insert into t_api_ip_block_log (ip, uri, method, user_agent, reason, param)
+    values (#{ip}, #{uri}, #{method}, #{userAgent}, #{reason}, #{param})
+  </insert>
+
+</mapper>

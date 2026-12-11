@@ -836,7 +836,11 @@ public class OracleCaller implements BaseCaller{
     }
 
     /**
-     * 获取VCN ID（同compartment取第一个，创建NSG用；结果缓存）
+     * 获取VCN ID（创建NSG用；结果缓存）
+     * 优先按默认VCN名字匹配（displayName以default开头，即实例所在的默认VCN），
+     * 避免"取列表第一个"在多VCN租户下取错导致NSG与实例不同VCN、绑定时报400
+     * （法兰克福多VCN踩坑：NSG建在错误VCN里，UpdateVnic报InvalidParameter）
+     * 没有default命名的租户兜底取第一个（单VCN租户行为与原来一致）
      */
     private String getVcnId(){
         if(StringUtils.isNotEmpty(vcnId)){
@@ -845,13 +849,24 @@ public class OracleCaller implements BaseCaller{
         VirtualNetworkClient client = VirtualNetworkClient.builder().build(adp);
         ListVcnsResponse lvr = client.listVcns(ListVcnsRequest.builder()
                 .compartmentId(compartmentId).build());
+        String firstVcnId = null;
         for(Vcn vcn : lvr.getItems()){
-            vcnId = vcn.getId();
-            break;
+            if(firstVcnId == null){
+                firstVcnId = vcn.getId();
+            }
+            String displayName = vcn.getDisplayName();
+            if(displayName != null && displayName.toLowerCase().startsWith("default")){
+                vcnId = vcn.getId();
+                log.info("Oracle-按默认名字匹配到VCN[{}]:{}", displayName, vcnId);
+                return vcnId;
+            }
         }
+        /** 没有default命名的VCN：兜底取第一个（单VCN租户） **/
+        vcnId = firstVcnId;
         if(StringUtils.isEmpty(vcnId)){
             throw new RuntimeException("Oracle-compartment下未找到VCN");
         }
+        log.info("Oracle-未找到default命名VCN，兜底使用第一个VCN:{}", vcnId);
         return vcnId;
     }
 
