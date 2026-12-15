@@ -3,7 +3,7 @@ package com.core.manycloudcommon.entity;
 import java.util.Date;
 
 /**
- * 特殊用户私钥（/api/ 开放接口鉴权用）
+ * 特殊用户私钥（/rdcy/sequential/ 开放接口鉴权用）
  * 一个特殊用户(user.type=4)对应一把启用私钥
  */
 public class SpecialUserKey {

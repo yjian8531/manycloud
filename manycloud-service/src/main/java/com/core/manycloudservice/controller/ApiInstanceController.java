@@ -16,13 +16,13 @@ import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
 
 /**
- * 特殊用户开放接口（/api/instance）
+ * 特殊用户开放接口（/rdcy/sequential/instance）
  * 鉴权：请求头 X-Private-Key（SpecialKeyInterceptor 校验后把 userId 放到 request 属性）
  * 所有接口的 userId 均来自私钥，不走登录态
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/instance")
+@RequestMapping("/rdcy/sequential/instance")
 public class ApiInstanceController {
 
     @Autowired

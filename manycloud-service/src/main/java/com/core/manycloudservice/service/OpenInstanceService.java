@@ -8,7 +8,7 @@ import com.core.manycloudservice.so.order.MultiRegionOrderSO;
 import com.core.manycloudservice.so.order.RenewSO;
 
 /**
- * 特殊用户开放接口(/api/instance)业务层
+ * 特殊用户开放接口(/rdcy/sequential/instance)业务层
  * userId 均来自私钥鉴权(SpecialKeyInterceptor)，不走登录
  */
 public interface OpenInstanceService {

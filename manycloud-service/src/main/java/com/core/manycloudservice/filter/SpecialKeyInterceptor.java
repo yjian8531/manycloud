@@ -23,7 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * /api/** 开放接口鉴权拦截器
+ * /rdcy/sequential/** 开放接口鉴权拦截器
  * 1. IP白名单校验(t_api_ip_whitelist，每次实时查库)
  * 2. 通过请求头 X-Private-Key 校验特殊用户(user.type=4)，通过后把 userId 放到 request 属性 specialUserId 上
  */
@@ -65,7 +65,7 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
         // 1. IP白名单校验
         String ip = getClientIp(request);
         if(!isIpAllowed(ip)){
-            log.warn("/api/ IP白名单拦截, ip={}", ip);
+            log.warn("/rdcy/sequential/ IP白名单拦截, ip={}", ip);
             saveBlockLog(new RequestWrapper(request), ip, "ip_not_allowed");
             return reject(response, "ip_not_allowed");
         }
@@ -127,11 +127,11 @@ public class SpecialKeyInterceptor implements HandlerInterceptor {
         final String param = paramStr;
         BLOCK_LOG_EXECUTOR.execute(() -> {
             try {
-                log.warn("/api/ 拦截详情, ip={}, uri={}, method={}, ua={}, reason={}, param={}",
+                log.warn("/rdcy/sequential/ 拦截详情, ip={}, uri={}, method={}, ua={}, reason={}, param={}",
                         ip, uri, method, userAgent, reason, param);
                 apiIpBlockLogMapper.insert(ip, uri, method, userAgent, reason, param);
             } catch (Exception e) {
-                log.error("/api/ 拦截日志落库失败, ip={}, reason={}, err={}", ip, reason, e.getMessage());
+                log.error("/rdcy/sequential/ 拦截日志落库失败, ip={}, reason={}, err={}", ip, reason, e.getMessage());
             }
         });
     }

@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * API开放接口 - 查询防火墙规则响应VO（友好格式）
- * 专为 /api/ 接口设计，响应简洁清晰
+ * 专为 /rdcy/sequential/ 接口设计，响应简洁清晰
  */
 @Data
 @Builder

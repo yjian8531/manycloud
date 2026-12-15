@@ -3,7 +3,7 @@ package com.core.manycloudcommon.entity;
 import java.util.Date;
 
 /**
- * /api/ 开放接口拦截日志（IP白名单拒绝/私钥校验失败）
+ * /rdcy/sequential/ 开放接口拦截日志（IP白名单拒绝/私钥校验失败）
  */
 public class ApiIpBlockLog {
 

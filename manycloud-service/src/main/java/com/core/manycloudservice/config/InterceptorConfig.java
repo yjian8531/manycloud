@@ -48,8 +48,8 @@ public class InterceptorConfig extends WebMvcConfigurerAdapter {
                 "/finance/promotion/count"
         );
 
-        // /api/** 开放接口走私钥鉴权（不走 h-user-token 登录态）
-        registry.addInterceptor(specialKeyInterceptor).addPathPatterns("/api/**");
+        // /rdcy/sequential/** 开放接口走私钥鉴权（不走 h-user-token 登录态）
+        registry.addInterceptor(specialKeyInterceptor).addPathPatterns("/rdcy/sequential/**");
 
 
     }

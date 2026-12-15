@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * API开放接口 - 防火墙规则响应VO（友好格式）
- * 专为 /api/ 接口设计，字段简洁清晰，无null值干扰
+ * 专为 /rdcy/sequential/ 接口设计，字段简洁清晰，无null值干扰
  */
 @Data
 @Builder

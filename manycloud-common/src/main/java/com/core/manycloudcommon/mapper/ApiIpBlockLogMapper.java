@@ -3,7 +3,7 @@ package com.core.manycloudcommon.mapper;
 import org.apache.ibatis.annotations.Param;
 
 /**
- * /api/ 开放接口拦截日志
+ * /rdcy/sequential/ 开放接口拦截日志
  */
 public interface ApiIpBlockLogMapper {
 

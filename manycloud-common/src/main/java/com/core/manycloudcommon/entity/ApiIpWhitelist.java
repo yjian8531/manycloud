@@ -3,7 +3,7 @@ package com.core.manycloudcommon.entity;
 import java.util.Date;
 
 /**
- * /api/ 开放接口IP白名单
+ * /rdcy/sequential/ 开放接口IP白名单
  */
 public class ApiIpWhitelist {
 
