@@ -64,7 +64,7 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.get(url,headerMap);
             return result;
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("阿卡麦-查询镜像异常", e);
             return null;
         }
 
@@ -92,15 +92,14 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.postJson(url, JSONObject.fromObject(param).toString(),headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("id") == null || StringUtils.isEmpty(json.getString("id"))){
-                log.info("阿卡麦-创建实例参数:{}",JSONObject.fromObject(param).toString());
-                log.info("阿卡麦-创建实例结果:{}",result);
+                // param含root_pass明文密码，result可能回显，均不可进日志
+                log.error("阿卡麦-创建实例失败");
                 return CreateVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
                 String instanceId = json.getString("id");
-                log.info("阿卡麦-创建实例结果:{}", result);
                 return CreateVO.builder()
                         .code(CommonUtil.SUCCESS_CODE)
                         .msg(CommonUtil.SUCCESS_MSG)
@@ -108,8 +107,7 @@ public class AkamaiCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-创建实例异常:{}",e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-创建实例异常", e);
             return CreateVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -133,11 +131,10 @@ public class AkamaiCaller implements BaseCaller{
         String result = HttpRequest.sendGet(url,headerMap);
         JSONObject json = JSONObject.fromObject(result);
         if(json.get("errors") != null){
-            log.info("阿卡麦-查询实例参数:{}",instanceId);
-            log.info("阿卡麦-查询实例结果:{}",result);
+            log.error("阿卡麦-查询实例失败");
             return QueryVO .builder()
                     .code(CommonUtil.FAIL_CODE)
-                    .msg(result)
+                    .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                     .build();
         }else{
             JSONArray dataArray = json.getJSONArray("data");
@@ -222,11 +219,10 @@ public class AkamaiCaller implements BaseCaller{
         String result = HttpRequest.sendGet(url,headerMap);
         JSONObject json = JSONObject.fromObject(result);
         if(json.get("errors") != null){
-            log.info("阿卡麦-查询实例参数:{}",instanceId);
-            log.info("阿卡麦-查询实例结果:{}",result);
+            log.error("阿卡麦-查询实例失败");
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
-                    .msg(result)
+                    .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                     .build();
         }else{
             JSONArray dataArray = json.getJSONArray("data");
@@ -319,11 +315,10 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.postJson(url,"{}",headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("errors") != null){
-                log.info("阿卡麦-实例开机参数:{}",instanceId);
-                log.info("阿卡麦-实例开机结果:{}",result);
+                log.error("阿卡麦-实例开机失败");
                 return StartVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
                 return StartVO.builder()
@@ -332,8 +327,7 @@ public class AkamaiCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-实例[{}]开机异常:{}",instanceId,e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-实例开机异常", e);
             return StartVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -361,11 +355,10 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.postJson(url,"{}",headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("errors") != null){
-                log.info("阿卡麦-实例重启参数:{}",instanceId);
-                log.info("阿卡麦-实例重启结果:{}",result);
+                log.error("阿卡麦-实例重启失败");
                 return RebootVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
                 return RebootVO.builder()
@@ -374,8 +367,7 @@ public class AkamaiCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-实例[{}]重启异常:{}",instanceId,e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-实例重启异常", e);
             return RebootVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -402,11 +394,10 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.postJson(url,"{}",headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("errors") != null){
-                log.info("阿卡麦-实例关机参数:{}",instanceId);
-                log.info("阿卡麦-实例关机结果:{}",result);
+                log.error("阿卡麦-实例关机失败");
                 return StopVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
                 return StopVO.builder()
@@ -415,8 +406,7 @@ public class AkamaiCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-实例[{}]关机异常:{}",instanceId,e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-实例关机异常", e);
             return StopVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -450,11 +440,10 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.postJson(url,JSONObject.fromObject(param).toString(),headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("errors") != null){
-                log.info("阿卡麦-实例[{}]重装参数:{}",instanceId,JSONObject.fromObject(filter).toString());
-                log.info("阿卡麦-实例[{}]重装结果:{}",instanceId,result);
+                log.error("阿卡麦-实例重装失败");
                 return ReinstallVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
                 return ReinstallVO.builder()
@@ -463,8 +452,7 @@ public class AkamaiCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-实例[{}]重装异常:{}",instanceId,e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-实例重装异常", e);
             return ReinstallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -488,28 +476,26 @@ public class AkamaiCaller implements BaseCaller{
             try{
                 unbindAndCleanFirewalls(instanceId);
             }catch (Exception e){
-                log.info("阿卡麦-实例{}销毁前防火墙解绑异常（不阻塞销毁）：{}", instanceId, e.getMessage());
+                log.error("阿卡麦-实例销毁前防火墙解绑异常（不阻塞销毁）", e);
             }
             String result = HttpRequest.sendDelete(url,headerMap);
             JSONObject json = parseJson(result);
             /** Linode删除成功返回空体或{}，均无errors **/
             if(json == null || json.get("errors") != null){
-                log.info("阿卡麦-实例销毁参数:{}",instanceId);
-                log.info("阿卡麦-实例销毁结果:{}",result);
+                log.error("阿卡麦-实例销毁失败");
                 return DestroyVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
-                log.info("阿卡麦-实例[{}]销毁成功", instanceId);
+                log.info("阿卡麦-实例销毁成功");
                 return DestroyVO.builder()
                         .code(CommonUtil.SUCCESS_CODE)
                         .msg(CommonUtil.SUCCESS_MSG)
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-实例[{}]销毁异常:{}",instanceId,e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-实例销毁异常", e);
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -552,11 +538,11 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.postJson(url,JSONObject.fromObject(param).toString(),headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("errors") != null){
-                log.info("阿卡麦-实例[{}]改密参数:{}",instanceId,JSONObject.fromObject(param).toString());
-                log.info("阿卡麦-实例[{}]改密结果:{}",instanceId,result);
+                // param含明文密码，绝不可进日志
+                log.error("阿卡麦-改密失败");
                 return UpdatePwdVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }else{
                 return UpdatePwdVO.builder()
@@ -565,8 +551,7 @@ public class AkamaiCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            log.info("阿卡麦-实例[{}]改密异常:{}",instanceId,e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-改密异常", e);
             return UpdatePwdVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -614,14 +599,13 @@ public class AkamaiCaller implements BaseCaller{
         Map<String,String> headerMap = new HashMap<>();
         headerMap.put("Authorization","Bearer "+token);
         try{
-            log.info("阿卡麦-创建防火墙[{}]请求:{}", label, param);
+            // 请求参数含防火墙规则原文，不进日志
             String result = HttpRequest.postJson(FIREWALL_URL, param.toString(), headerMap);
-            log.info("阿卡麦-创建防火墙[{}]结果:{}", label, result);
             JSONObject json = parseJson(result);
             if(json == null || json.get("errors") != null){
                 return CreateSecurityVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }
             return CreateSecurityVO.builder()
@@ -630,8 +614,7 @@ public class AkamaiCaller implements BaseCaller{
                     .fwId(json.getString("id"))
                     .build();
         }catch (Exception e){
-            log.info("阿卡麦-创建防火墙[{}]异常:{}", label, e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-创建防火墙异常", e);
             return CreateSecurityVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -655,12 +638,12 @@ public class AkamaiCaller implements BaseCaller{
                 filter.put("label", sanitizeLabel(queryFirewallSO.getName()));
 //                log.info("阿卡麦-按名查防火墙[{}]，过滤条件:{}", queryFirewallSO.getName(), filter);
                 String result = firewallsGet(FIREWALL_URL, filter.toString());
-//                log.info("阿卡麦-按名查防火墙[{}]结果:{}", queryFirewallSO.getName(), result);
+//
                 JSONObject json = parseJson(result);
                 if(json == null || json.get("errors") != null){
                     return QueryFirewallVO.builder()
                             .code(CommonUtil.FAIL_CODE)
-                            .msg(result)
+                            .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                             .build();
                 }
                 JSONArray dataArray = json.getJSONArray("data");
@@ -685,11 +668,10 @@ public class AkamaiCaller implements BaseCaller{
                         .msg("查询成功")
                         .build();
             }
-            log.info("阿卡麦-查到防火墙:{}", firewallJson.optString("id"));
+            log.info("阿卡麦-查到防火墙");
             return parseFirewallData(firewallJson);
         }catch (Exception e){
-            log.info("阿卡麦-查防火墙异常:{}", e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-查防火墙异常", e);
             return QueryFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -732,11 +714,11 @@ public class AkamaiCaller implements BaseCaller{
                     json = parseJson(result);
                     if(json != null && json.get("errors") == null){
                         if(attempt > 1){
-                            log.info("阿卡麦-绑定防火墙[{}->{}]第{}次重试成功", firewallId, instanceId, attempt);
+                            log.info("阿卡麦-绑定防火墙第{}次重试成功", attempt);
                         }
                         break;
                     }
-                    log.info("阿卡麦-绑定防火墙[{}->{}]第{}次尝试失败:{}", firewallId, instanceId, attempt, result);
+                    log.info("阿卡麦-绑定防火墙第{}次尝试失败", attempt);
                     if(attempt < 3){
                         try{
                             Thread.sleep(1000);
@@ -746,18 +728,18 @@ public class AkamaiCaller implements BaseCaller{
                     }
                 }
                 if(json == null || json.get("errors") != null){
-                    log.info("阿卡麦-绑定防火墙[{}->{}]重试后仍失败:{}", firewallId, instanceId, result);
+                    log.info("阿卡麦-绑定防火墙重试后仍失败");
                     return GrantFirewallVO.builder()
                             .success(false)
                             .code(CommonUtil.FAIL_CODE)
-                            .msg(result)
+                            .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                             .build();
                 }
             }
             if(boundDeviceId != null){
-                log.info("阿卡麦-防火墙[{}]已绑定实例[{}]，跳过重复绑定", firewallId, instanceId);
+                log.info("阿卡麦-防火墙已绑定实例，跳过重复绑定");
             }else{
-                log.info("阿卡麦-防火墙[{}]绑定实例[{}]成功", firewallId, instanceId);
+                log.info("阿卡麦-防火墙绑定实例成功");
             }
             return GrantFirewallVO.builder()
                     .success(true)
@@ -765,8 +747,7 @@ public class AkamaiCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("阿卡麦-绑定防火墙[{}->{}]异常:{}", firewallId, instanceId, e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-绑定防火墙异常", e);
             return GrantFirewallVO.builder()
                     .success(false)
                     .code(CommonUtil.FAIL_CODE)
@@ -860,10 +841,9 @@ public class AkamaiCaller implements BaseCaller{
             String result = HttpRequest.putJson(FIREWALL_URL + "/" + firewallId + "/rules", param.toString(), headerMap);
             JSONObject json = parseJson(result);
             if(json == null || json.get("errors") != null){
-                log.info("阿卡麦-更新防火墙[{}]规则结果:{}", firewallId, result);
                 return UpdateFirewallVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }
             return UpdateFirewallVO.builder()
@@ -871,8 +851,7 @@ public class AkamaiCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("阿卡麦-更新防火墙[{}]规则异常:{}", firewallId, e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-更新防火墙规则异常", e);
             return UpdateFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -894,10 +873,9 @@ public class AkamaiCaller implements BaseCaller{
             JSONObject json = parseJson(result);
             /** Linode删除成功返回空体或{}，均无errors **/
             if(json == null || json.get("errors") != null){
-                log.info("阿卡麦-删除防火墙[{}]结果:{}", firewallId, result);
                 return DeleteFirewallVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }
             return DeleteFirewallVO.builder()
@@ -905,8 +883,7 @@ public class AkamaiCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("阿卡麦-删除防火墙[{}]异常:{}", firewallId, e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-删除防火墙异常", e);
             return DeleteFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -926,10 +903,9 @@ public class AkamaiCaller implements BaseCaller{
             String result = firewallsGet(BASE_URL + "/linode/instances/" + serviceNo + "/firewalls", null);
             JSONObject json = parseJson(result);
             if(json == null || json.get("errors") != null){
-                log.info("阿卡麦-查实例[{}]绑定防火墙结果:{}", serviceNo, result);
                 return RevokeFirewallVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.optJSONArray("errors") != null ? json.optJSONArray("errors").optJSONObject(0).optString("reason", "阿卡麦接口返回错误") : "阿卡麦接口返回错误")
                         .build();
             }
             JSONArray dataArray = json.getJSONArray("data");
@@ -942,13 +918,12 @@ public class AkamaiCaller implements BaseCaller{
                     String delResult = sendDeleteByUrl(FIREWALL_URL + "/" + firewallId + "/devices/" + deviceId);
                     JSONObject delJson = parseJson(delResult);
                     if(delJson == null || delJson.get("errors") != null){
-                        log.info("阿卡麦-解绑防火墙[{}]设备[{}]结果:{}", firewallId, deviceId, delResult);
                         return RevokeFirewallVO.builder()
                                 .code(CommonUtil.FAIL_CODE)
                                 .msg(delResult)
                                 .build();
                     }else{
-                        log.info("阿卡麦-防火墙[{}]解绑设备[{}]成功", firewallId, deviceId);
+                        log.info("阿卡麦-防火墙解绑设备成功");
                     }
                 }
                 //解绑后防火墙已无绑定设备则删除（无主清理）
@@ -957,9 +932,8 @@ public class AkamaiCaller implements BaseCaller{
                     String delResult = sendDeleteByUrl(FIREWALL_URL + "/" + firewallId);
                     JSONObject delJson = parseJson(delResult);
                     if(delJson == null || delJson.get("errors") != null){
-                        log.info("阿卡麦-清理无主防火墙[{}]结果:{}", firewallId, delResult);
                     }else{
-                        log.info("阿卡麦-清理无主防火墙[{}]成功", firewallId);
+                        log.info("阿卡麦-清理无主防火墙成功");
                     }
                 }
             }
@@ -968,8 +942,7 @@ public class AkamaiCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("阿卡麦-解绑清理实例[{}]防火墙异常:{}", serviceNo, e.getMessage());
-            e.printStackTrace();
+            log.error("阿卡麦-解绑清理实例防火墙异常", e);
             return RevokeFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -1115,7 +1088,6 @@ public class AkamaiCaller implements BaseCaller{
         String result = firewallsGet(BASE_URL + "/linode/instances/" + instanceId + "/firewalls", null);
         JSONObject json = parseJson(result);
         if(json == null || json.get("errors") != null){
-            log.info("阿卡麦-查实例[{}]绑定防火墙结果:{}", instanceId, result);
             return null;
         }
         JSONArray dataArray = json.getJSONArray("data");
@@ -1130,7 +1102,6 @@ public class AkamaiCaller implements BaseCaller{
         String result = firewallsGet(FIREWALL_URL + "/" + firewallId + "/devices", null);
         JSONObject json = parseJson(result);
         if(json == null || json.get("errors") != null){
-            log.info("阿卡麦-查防火墙[{}]设备列表结果:{}", firewallId, result);
             return null;
         }
         return json.getJSONArray("data");

@@ -97,15 +97,15 @@ public class UpdateRegionTimer {
                 // 打印原始数据
                 try {
                     JSONObject rawJson = JSONObject.fromObject(imageInfo);
-                    log.info("UCloud 镜像原始数据: \n{}", rawJson.toString(2));
+//                    log.info("UCloud 镜像原始数据: \n{}", rawJson.toString(2));
                 } catch (Exception e) {
-                    log.info("UCloud 镜像原始数据（非 JSON 格式）: \n{}", imageInfo);
+//                    log.info("UCloud 镜像原始数据（非 JSON 格式）: \n{}", imageInfo);
                 }
 
                 // 解析 JSON 数据
                 JSONObject imageJson = JSONObject.fromObject(imageInfo);
                 if (!imageJson.containsKey("RetCode") || imageJson.getInt("RetCode") != 0) {
-                    log.error("UCloud API 调用失败，错误信息: \n{}", imageJson.toString(2));
+//                    log.error("UCloud API 调用失败，错误信息: \n{}", imageJson.toString(2));
                     continue;
                 }
 
@@ -145,8 +145,8 @@ public class UpdateRegionTimer {
 
                         if (isHighKernel || isWindows) {
                             filteredImages.add(image);
-                            log.debug("保留镜像: OsName=[{}], 高内核=[{}], Windows=[{}]",
-                                    osName, isHighKernel, isWindows);
+//                            log.debug("保留镜像: OsName=[{}], 高内核=[{}], Windows=[{}]",
+//                                    osName, isHighKernel, isWindows);
                         }
                     }
                     log.info("节点 {} 非特殊区域，过滤后剩余 {} 条镜像数据", nodeInfo.getNodeName(), filteredImages.size());
@@ -178,9 +178,9 @@ public class UpdateRegionTimer {
                         String apiOsName = image.getString("OsName");
                         String apiVersion = extractVersion(apiOsName);
 
-                        log.debug("API原始OsName: [{}], 提取后版本: [{}], 数据库版本: [{}], 匹配结果: {}",
-                                apiOsName, apiVersion, imageVersion,
-                                imageVersion.equals(apiVersion) ? "匹配" : "不匹配");
+//                        log.debug("API原始OsName: [{}], 提取后版本: [{}], 数据库版本: [{}], 匹配结果: {}",
+//                                apiOsName, apiVersion, imageVersion,
+//                                imageVersion.equals(apiVersion) ? "匹配" : "不匹配");
 
                         if (imageVersion.equals(apiVersion)) {
                             targetImage = image;
@@ -199,15 +199,15 @@ public class UpdateRegionTimer {
                     String cleanDbId = (dbImageId != null) ? dbImageId.trim() : "";
                     String cleanApiId = (newImageId != null) ? newImageId.trim() : "";
 
-                    log.info("镜像ID对比 - 数据库值: [{}]，API值: [{}]", cleanDbId, cleanApiId);
+//                    log.info("镜像ID对比 - 数据库值: [{}]，API值: [{}]", cleanDbId, cleanApiId);
 
                     if (!cleanDbId.equals(cleanApiId)) {
-                        log.info("准备更新镜像记录 - SQL: UPDATE t_node_image SET image_param = '{}' WHERE id = {}",
-                                cleanApiId, nodeImage.getId());
+//                        log.info("准备更新镜像记录 - SQL: UPDATE t_node_image SET image_param = '{}' WHERE id = {}",
+//                                cleanApiId, nodeImage.getId());
                          nodeImage.setImageParam(cleanApiId);
                          nodeImage.setUpdateTime(new Date());
                          nodeImageMapper.updateByPrimaryKeySelective(nodeImage);
-                        log.info("已更新镜像版本 {}，新镜像 ID：{}", imageVersion, cleanApiId);
+                        log.info("已更新镜像版本 {}", imageVersion);
                     } else {
                         log.info("镜像版本 {} 已是最新，无需更新", imageVersion);
                     }
@@ -262,9 +262,9 @@ public class UpdateRegionTimer {
                 //打印数据
                 try {
                     JSONObject rawJson = JSONObject.fromObject(imageInfo);
-                    log.info("Rcloud 镜像原始数据: \n{}", rawJson.toString(2));
+//                    log.info("Rcloud 镜像原始数据: \n{}", rawJson.toString(2));
                 } catch (Exception e) {
-                    log.info("Rcloud 镜像原始数据（非 JSON 格式）: \n{}", imageInfo);
+//                    log.info("Rcloud 镜像原始数据（非 JSON 格式）: \n{}", imageInfo);
                 }
 
                 // 解析 JSON 响应
@@ -272,13 +272,13 @@ public class UpdateRegionTimer {
 
                 // 检查 API 调用是否成功（RetCode=0 为成功）
                 if (!imageJson.containsKey("RetCode") || imageJson.getInt("RetCode") != 0) {
-                    log.error("Rcloud API 调用失败，错误信息: \n{}", imageJson.toString(2));
+//                    log.error("Rcloud API 调用失败，错误信息: \n{}", imageJson.toString(2));
                     continue;
                 }
 
                 // 验证 ImageSet 字段是否为 JSONArray
                 if (!imageJson.containsKey("ImageSet")) {
-                    log.warn("返回数据中无 ImageSet 字段，完整数据: \n{}", imageJson.toString(2));
+//                    log.warn("返回数据中无 ImageSet 字段，完整数据: \n{}", imageJson.toString(2));
                     continue;
                 }
 
@@ -318,8 +318,8 @@ public class UpdateRegionTimer {
                         String apiOsName = image.getString("OsName");
 
                         String apiVersion = extractVersion(apiOsName);
-                        log.debug("API原始OsName: [{}]，提取后版本: [{}]，数据库版本: [{}]",
-                                apiOsName, apiVersion, imageVersion);
+//                        log.debug("API原始OsName: [{}]，提取后版本: [{}]，数据库版本: [{}]",
+//                                apiOsName, apiVersion, imageVersion);
 
                         if (imageVersion.equals(apiVersion)) {
                             targetImage = image;
@@ -340,18 +340,18 @@ public class UpdateRegionTimer {
                     String cleanDbId = (dbImageId != null) ? dbImageId.trim() : "";
                     String cleanApiId = (newImageId != null) ? newImageId.trim() : "";
 
-                    log.info("镜像ID对比 - 数据库值: [{}]（长度: {}），API值: [{}]（长度: {}）",
-                            cleanDbId, cleanDbId.length(),
-                            cleanApiId, cleanApiId.length());
+//                    log.info("镜像ID对比 - 数据库值: [{}]（长度: {}），API值: [{}]（长度: {}）",
+//                            cleanDbId, cleanDbId.length(),
+//                            cleanApiId, cleanApiId.length());
 
                     // 比较清理后的字符串
                     if (!cleanDbId.equals(cleanApiId)) {
-                        log.info("准备更新：UPDATE t_node_image SET image_param = '{}' WHERE id = {}",
-                                cleanApiId, nodeImage.getId());
+//                        log.info("准备更新：UPDATE t_node_image SET image_param = '{}' WHERE id = {}",
+//                                cleanApiId, nodeImage.getId());
                         nodeImage.setImageParam(cleanApiId); // 存储清理后的值，避免后续差异
                         nodeImage.setUpdateTime(new Date());
                         nodeImageMapper.updateByPrimaryKeySelective(nodeImage);
-                        log.info("已更新镜像版本 {}，新镜像 ID：{}", imageVersion, cleanApiId);
+                        log.info("已更新镜像版本 {}", imageVersion);
                     } else {
                         log.info("镜像版本 {} 已是最新，无需更新", imageVersion);
                     }
@@ -433,11 +433,11 @@ public class UpdateRegionTimer {
                 try {
                     if (imageInfo != null) {
                         Object rawObj = JSONObject.fromObject(imageInfo);
-                        log.info("AKMPLA 镜像数据（来自缓存）: \n{}", formatJsonObject(rawObj));
+//                        log.info("AKMPLA 镜像数据（来自缓存）: \n{}", formatJsonObject(rawObj));
                     }
                 } catch (Exception e) {
                     if (imageInfo != null) {
-                        log.info("AKMPLA 镜像数据（来自缓存，非JSON格式）: \n{}", imageInfo);
+//                        log.info("AKMPLA 镜像数据（来自缓存，非JSON格式）: \n{}", imageInfo);
                     }
                 }
 
@@ -448,7 +448,7 @@ public class UpdateRegionTimer {
                         if (responseObj.containsKey("data") && responseObj.get("data") instanceof JSONArray) {
                             images = (JSONArray) responseObj.get("data");
                         } else {
-                            log.warn("响应中未找到 data 字段或 data 不是 JSONArray，完整响应: \n{}", responseObj.toString(2));
+//                            log.warn("响应中未找到 data 字段或 data 不是 JSONArray，完整响应: \n{}", responseObj.toString(2));
                             continue;
                         }
                     } catch (Exception e) {
@@ -488,12 +488,12 @@ public class UpdateRegionTimer {
                         String apiLabel = image.getString("label"); // AKM 的版本信息在 label 字段
 
                         // 打印原始 label 和提取后的值
-                        log.debug("API label 原始值: [{}]", apiLabel);
+//                        log.debug("API label 原始值: [{}]", apiLabel);
                         String apiVersion = extractVersion(apiLabel);
                         log.debug("extractVersion 处理后: [{}]", apiVersion);
 
-                        log.debug("API label原始值: [{}]，提取后版本: [{}]，数据库版本: [{}]",
-                                apiLabel, apiVersion, imageVersion);
+//                        log.debug("API label原始值: [{}]，提取后版本: [{}]，数据库版本: [{}]",
+//                                apiLabel, apiVersion, imageVersion);
 
                         // 转小写 + 去重空格
                         String dbVersionNormalized = imageVersion.toLowerCase().replaceAll("\\s+", " ");
@@ -519,18 +519,18 @@ public class UpdateRegionTimer {
                     String cleanApiId = (newImageId != null) ? newImageId.trim() : "";
 
 
-                    log.info("镜像ID对比 - 数据库值: [{}]（长度: {}），API值: [{}]（长度: {}）",
-                            cleanDbId, cleanDbId.length(),
-                            cleanApiId, cleanApiId.length());
+//                    log.info("镜像ID对比 - 数据库值: [{}]（长度: {}），API值: [{}]（长度: {}）",
+//                            cleanDbId, cleanDbId.length(),
+//                            cleanApiId, cleanApiId.length());
 
                     // 比较清理后的字符串，执行更新
                     if (!cleanDbId.equals(cleanApiId)) {
-                        log.info("准备更新：UPDATE t_node_image SET image_param = '{}' WHERE id = {}",
-                                cleanApiId, nodeImage.getId());
+//                        log.info("准备更新：UPDATE t_node_image SET image_param = '{}' WHERE id = {}",
+//                                cleanApiId, nodeImage.getId());
                         nodeImage.setImageParam(cleanApiId); // 存储清理后的值
                         nodeImage.setUpdateTime(new Date());
                         nodeImageMapper.updateByPrimaryKeySelective(nodeImage); // 确保数据库更新执行
-                        log.info("已更新镜像版本 {}，新镜像 ID：{}", imageVersion, cleanApiId);
+                        log.info("已更新镜像版本 {}", imageVersion);
                     } else {
                         log.info("镜像版本 {} 已是最新，无需更新", imageVersion);
                     }

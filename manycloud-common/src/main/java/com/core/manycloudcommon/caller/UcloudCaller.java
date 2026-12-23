@@ -103,10 +103,10 @@ public class UcloudCaller implements BaseCaller{
                     .instanceIds(Arrays.asList(instanceId))
                     .build();
         }else{
-            log.info("ucloud-创建轻量级云主机失败：{}",str);
+            log.info("ucloud-创建轻量级云主机失败：{}", json.optString("Message"));
             return CreateVO.builder()
                     .code(CommonUtil.FAIL_CODE)
-                    .msg("创建轻量级云主机失败："+str)
+                    .msg("创建轻量级云主机失败：" + json.optString("Message", "未知错误"))
                     .build();
         }
 
@@ -256,7 +256,7 @@ public class UcloudCaller implements BaseCaller{
                     .queryDetailMap(queryDetailMap)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{}查询实例失败：{}",JSONArray.fromObject(querySO.getInstanceIds()).toString(),str);
+            log.info("ucloud-轻量级云主机{}查询实例失败：{}", JSONArray.fromObject(querySO.getInstanceIds()).toString(), json.optString("Message"));
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -381,7 +381,7 @@ public class UcloudCaller implements BaseCaller{
                     .queryDetailMap(queryDetailMap)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{}查询实例失败：{}",JSONArray.fromObject(querySO.getInstanceIds()).toString(),str);
+            log.info("ucloud-轻量级云主机{}查询实例失败：{}", JSONArray.fromObject(querySO.getInstanceIds()).toString(), json.optString("Message"));
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -417,7 +417,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机[{}]实例续费失败：{}",renewSO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机[{}]实例续费失败：{}", renewSO.getInstanceId(), json.optString("Message"));
             return RenewVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -511,7 +511,7 @@ public class UcloudCaller implements BaseCaller{
                     .fwId(json.getString("FWId"))
                     .build();
         } else {
-            log.info("ucloud-创建防火墙{}失败：{}", createSecuritySO.getName(), str);
+            log.info("ucloud-创建防火墙{}失败：{}", createSecuritySO.getName(), json.optString("Message"));
             return null;
         }
 }
@@ -629,7 +629,7 @@ public class UcloudCaller implements BaseCaller{
                     }
                 }
             }else{
-                log.info("Ucloud-DescribeSecurityGroup失败：{}",str);
+                log.info("Ucloud-DescribeSecurityGroup失败：{}", json.optString("Message"));
             }
         } catch (Exception e) {
             log.info("Ucloud-按主机查询防火墙异常：{}", e.getMessage());
@@ -766,7 +766,7 @@ public class UcloudCaller implements BaseCaller{
                 }
             }
         }else{
-            log.info("Ucloud查防火墙失败：{}",str);
+            log.info("Ucloud查防火墙失败：{}", json.optString("Message"));
         }
         return QueryFirewallVO.builder()
                 .groupId(groupId)
@@ -860,12 +860,12 @@ public class UcloudCaller implements BaseCaller{
         if(json.getInt("RetCode") == 0){
             log.info("ucloud-主机{}绑定防火墙{}成功", grantFirewallSO.getInstanceId(), grantFirewallSO.getGroupId());
         }else{
-            log.info("ucloud-主机{}绑定防火墙{}失败：{}", grantFirewallSO.getInstanceId(), grantFirewallSO.getGroupId(), str);
+            log.info("ucloud-主机{}绑定防火墙{}失败：{}", grantFirewallSO.getInstanceId(), grantFirewallSO.getGroupId(), json.optString("Message"));
         }
         return GrantFirewallVO.builder()
                 .success(json.getInt("RetCode") == 0)
                 .code(json.getInt("RetCode") == 0 ? CommonUtil.SUCCESS_CODE : CommonUtil.FAIL_CODE)
-                .msg(json.getInt("RetCode") == 0 ? "绑定成功" : "绑定失败: " + str)
+                .msg(json.getInt("RetCode") == 0 ? "绑定成功" : "绑定失败: " + json.optString("Message", "未知错误"))
                 .build();
     }
 
@@ -902,7 +902,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-更新防火墙{}失败：{}",updateFirewallSO.getFwId(),str);
+            log.info("ucloud-更新防火墙{}失败：{}", updateFirewallSO.getFwId(), json.optString("Message"));
             return UpdateFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -947,7 +947,7 @@ public class UcloudCaller implements BaseCaller{
             if(json.getInt("RetCode") == 0){
                 log.info("ucloud-主机{}解绑防火墙{}成功", serviceNo, groupId);
             }else{
-                log.info("ucloud-主机{}解绑防火墙{}失败：{}", serviceNo, groupId, str);
+                log.info("ucloud-主机{}解绑防火墙{}失败：{}", serviceNo, groupId, json.optString("Message"));
             }
         }
         /** 解绑后只检查刚解绑的这些防火墙：无其他主机在用(ResourceCount=0)的删除，否则保留 **/
@@ -984,7 +984,7 @@ public class UcloudCaller implements BaseCaller{
             String str = HttpRequest.post(url,param);
             JSONObject json = JSONObject.fromObject(str);
             if(json.getInt("RetCode") != 0){
-                log.info("ucloud-查询防火墙详情失败：{}",str);
+                log.info("ucloud-查询防火墙详情失败：{}", json.optString("Message"));
                 return;
             }
             JSONArray dataArray = json.optJSONArray("DataSet");
@@ -1040,7 +1040,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-删除防火墙{}失败：{}",deleteFirewallSO.getFwId(),str);
+            log.info("ucloud-删除防火墙{}失败：{}", deleteFirewallSO.getFwId(), json.optString("Message"));
             return DeleteFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1120,7 +1120,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机[{}]开机失败：{}",startSO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机[{}]开机失败：{}", startSO.getInstanceId(), result.optString("Message"));
             return StartVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1160,7 +1160,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机[{}]重启失败：{}",rebootSO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机[{}]重启失败：{}", rebootSO.getInstanceId(), result.optString("Message"));
             return RebootVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1194,7 +1194,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{} 关机失败：{}",stopSO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机{} 关机失败：{}", stopSO.getInstanceId(), json.optString("Message"));
             return StopVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1233,7 +1233,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{} 修改自动续费[{}]失败：{}",updateAuteRenewSO.getInstanceId(),updateAuteRenewSO.getTad(),str);
+            log.info("ucloud-轻量级云主机{} 修改自动续费[{}]失败：{}", updateAuteRenewSO.getInstanceId(), updateAuteRenewSO.getTad(), json.optString("Message"));
             return UpdateAuteRenewVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1271,7 +1271,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机[{}]修改密码失败：{}",updatePwdSO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机[{}]修改密码失败：{}", updatePwdSO.getInstanceId(), result.optString("Message"));
             return UpdatePwdVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1309,7 +1309,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{} 重装失败：{}",reinstallSO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机{} 重装失败：{}", reinstallSO.getInstanceId(), result.optString("Message"));
             return ReinstallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1358,7 +1358,7 @@ public class UcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{} 销毁失败：{}",destroySO.getInstanceId(),str);
+            log.info("ucloud-轻量级云主机{} 销毁失败：{}", destroySO.getInstanceId(), json.optString("Message"));
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1510,10 +1510,10 @@ public class UcloudCaller implements BaseCaller{
                     .bundles(bundleList)
                     .build();
         } else {
-            log.info("ucloud-查询轻量主机套餐列表失败：{}", str);
+            log.info("ucloud-查询轻量主机套餐列表失败：{}", json.optString("Message"));
             return UcloudBundleVO.builder()
                     .code(CommonUtil.FAIL_CODE)
-                    .msg("查询失败：" + json.optString("Message", str))
+                    .msg("查询失败：" + json.optString("Message", "未知错误"))
                     .bundles(new ArrayList<>())
                     .build();
         }

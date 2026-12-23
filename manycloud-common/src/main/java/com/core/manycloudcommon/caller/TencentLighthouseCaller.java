@@ -81,7 +81,6 @@ public class TencentLighthouseCaller implements BaseCaller {
 
         try {
             String response = sendRequest("CreateInstances", JSONObject.fromObject(params).toString());
-            log.info("腾讯云轻量-创建实例响应：{}", response);
             JSONObject resp = parseResponse(response);
             if (resp == null) {
                 return CreateVO.builder().code(CommonUtil.FAIL_CODE).msg(CommonUtil.FAIL_MSG).build();
@@ -96,10 +95,10 @@ public class TencentLighthouseCaller implements BaseCaller {
                             .build();
                 }
             }
-            log.info("腾讯云轻量-创建实例失败：未获取到实例ID，{}", response);
+            log.error("腾讯云轻量-创建实例失败：未获取到实例ID");
             return CreateVO.builder().code(CommonUtil.FAIL_CODE).msg(CommonUtil.FAIL_MSG).build();
         } catch (Exception e) {
-            log.info("腾讯云轻量-创建实例异常：{}", e.getMessage());
+            log.error("腾讯云轻量-创建实例异常", e);
             return CreateVO.builder().code(CommonUtil.FAIL_CODE).msg(CommonUtil.FAIL_MSG).build();
         }
     }
@@ -179,15 +178,13 @@ public class TencentLighthouseCaller implements BaseCaller {
         String requestJson = JSONObject.fromObject(params).toString();
 
         String response = sendRequest("RenewInstances", requestJson);
-        log.info("腾讯云轻量-续费响应：{}", response);
 
         JSONObject resp = parseResponse(response);
         if (resp != null && resp.has("RequestId")) {
-            log.info("腾讯云轻量-实例[{}]续费{}个月成功", renewSO.getInstanceId(), renewSO.getNum());
             return RenewVO.builder().code(CommonUtil.SUCCESS_CODE).msg(CommonUtil.SUCCESS_MSG).build();
         }
         String errMsg = extractError(response);
-        log.info("腾讯云轻量-实例[{}]续费失败：{}", renewSO.getInstanceId(), errMsg);
+        log.error("腾讯云轻量-续费失败：{}", errMsg);
         return RenewVO.builder().code(CommonUtil.FAIL_CODE).msg("腾讯云轻量-续费失败：" + errMsg).build();
     }
 
@@ -205,7 +202,7 @@ public class TencentLighthouseCaller implements BaseCaller {
                 }
             }
         } catch (Exception e) {
-            log.info("腾讯云轻量-提取错误信息异常：{}", e.getMessage());
+            log.error("腾讯云轻量-提取错误信息异常", e);
         }
         return StringUtils.isEmpty(response) ? "无响应" : response;
     }
@@ -260,11 +257,11 @@ public class TencentLighthouseCaller implements BaseCaller {
         JSONObject instance = describeOneInstance(instanceId);
         if (instance == null) {
             // 查询不到该主机，视为已销毁
-            log.info("腾讯云轻量-查询不到该实例，视为已销毁 [{}]", instanceId);
+            log.info("腾讯云轻量-查询不到该实例，视为已销毁");
             return DestroyVO.builder().code(CommonUtil.SUCCESS_CODE).msg(CommonUtil.SUCCESS_MSG).build();
         }
         String state = instance.optString("InstanceState");
-        log.info("腾讯云轻量-销毁前实例状态 [{}]：{}", instanceId, state);
+        log.info("腾讯云轻量-销毁前实例状态：{}", state);
 
         Map<String, Object> params = new HashMap<>();
         params.put("InstanceIds", new String[]{instanceId});
@@ -277,7 +274,7 @@ public class TencentLighthouseCaller implements BaseCaller {
         // 3. RUNNING：先发送关机指令
         if ("RUNNING".equalsIgnoreCase(state)) {
             simplePowerAction("StopInstances", instanceId);
-            log.info("腾讯云轻量-实例运行中，已发送关机指令 [{}]", instanceId);
+            log.info("腾讯云轻量-实例运行中，已发送关机指令");
         }
 
         // 4. 轮询等待关机完成（STOPPING等中间态），STOPPED才可退还；查询不到视为已销毁
@@ -286,7 +283,7 @@ public class TencentLighthouseCaller implements BaseCaller {
             Thread.sleep(5000);
             JSONObject checkInstance = describeOneInstance(instanceId);
             if (checkInstance == null) {
-                log.info("腾讯云轻量-查询不到该实例，视为已销毁 [{}]", instanceId);
+                log.info("腾讯云轻量-查询不到该实例，视为已销毁");
                 return DestroyVO.builder().code(CommonUtil.SUCCESS_CODE).msg(CommonUtil.SUCCESS_MSG).build();
             }
             if ("STOPPED".equalsIgnoreCase(checkInstance.optString("InstanceState"))) {
@@ -295,16 +292,16 @@ public class TencentLighthouseCaller implements BaseCaller {
             }
         }
         if (!stopped) {
-            log.info("腾讯云轻量-等待实例关机超时 [{}]", instanceId);
+            log.error("腾讯云轻量-等待实例关机超时");
             return DestroyVO.builder().code(CommonUtil.FAIL_CODE).msg("等待实例关机超时").build();
         }
 
         // 5. 已关机：发送退还指令（进入回收站）
         if (!requestOk("IsolateInstances", JSONObject.fromObject(params).toString())) {
-            log.info("腾讯云轻量-退还实例失败 [{}]", instanceId);
+            log.error("腾讯云轻量-退还实例失败");
             return DestroyVO.builder().code(CommonUtil.FAIL_CODE).msg("退还实例失败").build();
         }
-        log.info("腾讯云轻量-实例已关机，已发送退还指令 [{}]", instanceId);
+        log.info("腾讯云轻量-实例已关机，已发送退还指令");
 
         // 6. 轮询等待退还生效（SHUTDOWN），隔离后查询不到同样放行
         boolean recycled = false;
@@ -318,7 +315,7 @@ public class TencentLighthouseCaller implements BaseCaller {
             }
         }
         if (!recycled) {
-            log.info("腾讯云轻量-等待实例退还超时 [{}]", instanceId);
+            log.error("腾讯云轻量-等待实例退还超时");
             return DestroyVO.builder().code(CommonUtil.FAIL_CODE).msg("等待实例退还超时").build();
         }
 
@@ -331,10 +328,10 @@ public class TencentLighthouseCaller implements BaseCaller {
      */
     private DestroyVO terminateRecycled(String instanceId, Map<String, Object> params) throws Exception {
         if (!requestOk("TerminateInstances", JSONObject.fromObject(params).toString())) {
-            log.info("腾讯云轻量-销毁失败 [{}]", instanceId);
+            log.error("腾讯云轻量-销毁失败");
             return DestroyVO.builder().code(CommonUtil.FAIL_CODE).msg(CommonUtil.FAIL_MSG).build();
         }
-        log.info("腾讯云轻量-已发送销毁指令，销毁成功 [{}]", instanceId);
+        log.info("腾讯云轻量-已发送销毁指令，销毁成功");
         return DestroyVO.builder().code(CommonUtil.SUCCESS_CODE).msg(CommonUtil.SUCCESS_MSG).build();
     }
 
@@ -395,7 +392,7 @@ public class TencentLighthouseCaller implements BaseCaller {
                 String cidr = rule.getSource() != null ? rule.getSource() : "0.0.0.0/0";
                 String key = firewallRuleKey(protocol, rule.getPort(), cidr);
                 if (existKeys.contains(key)) {
-                    log.info("腾讯云轻量-规则已存在跳过：{} {}/{}", instanceId, protocol, rule.getPort());
+                    log.info("腾讯云轻量-规则已存在跳过：{}/{}", protocol, rule.getPort());
                     continue;
                 }
                 existKeys.add(key);
@@ -414,7 +411,7 @@ public class TencentLighthouseCaller implements BaseCaller {
                 for (String protocol : new String[]{"TCP", "UDP"}) {
                     String key = firewallRuleKey(protocol, port, "0.0.0.0/0");
                     if (existKeys.contains(key)) {
-                        log.info("腾讯云轻量-规则已存在跳过：{} {}/{}", instanceId, protocol, port);
+                        log.info("腾讯云轻量-规则已存在跳过：{}/{}", protocol, port);
                         continue;
                     }
                     existKeys.add(key);
@@ -434,7 +431,7 @@ public class TencentLighthouseCaller implements BaseCaller {
 
         // ③ 全部已存在：幂等返回成功，不再调云端
         if (rules.isEmpty()) {
-            log.info("腾讯云轻量-防火墙规则全部已存在，无需追加：{}", instanceId);
+            log.info("腾讯云轻量-防火墙规则全部已存在，无需追加");
             return CreateSecurityVO.builder()
                     .code(CommonUtil.SUCCESS_CODE).msg("防火墙规则已存在，无需重复添加").fwId(instanceId).build();
         }
@@ -444,16 +441,16 @@ public class TencentLighthouseCaller implements BaseCaller {
         params.put("FirewallRules", rules);
 
         String requestJson = JSONObject.fromObject(params).toString();
-        log.info("腾讯云轻量-创建防火墙规则请求：{}", requestJson);
+        // 请求参数含防火墙规则原文，不进日志
 
         String response = sendRequest("CreateFirewallRules", requestJson);
-        log.info("腾讯云轻量-创建防火墙规则响应：{}", response);
+        
         JSONObject resp = parseResponse(response);
         if (resp != null && resp.has("RequestId")) {
             return CreateSecurityVO.builder()
                     .code(CommonUtil.SUCCESS_CODE).msg(CommonUtil.SUCCESS_MSG).fwId(instanceId).build();
         }
-        log.info("腾讯云轻量-创建防火墙规则失败：{}", createSecuritySO.getFirewallName() != null ? createSecuritySO.getFirewallName() : createSecuritySO.getName());
+        log.error("腾讯云轻量-创建防火墙规则失败");
         return null;
     }
 
@@ -473,7 +470,6 @@ public class TencentLighthouseCaller implements BaseCaller {
         Map<String, Object> params = new HashMap<>();
         params.put("InstanceId", instanceId);
         String response = sendRequest("DescribeFirewallRules", JSONObject.fromObject(params).toString());
-//        log.info("腾讯云轻量-查询防火墙规则响应：{}", response);
         JSONObject resp = parseResponse(response);
 
         List<FirewallRule> rules = new ArrayList<>();
@@ -583,7 +579,7 @@ public class TencentLighthouseCaller implements BaseCaller {
             JSONObject resp = parseResponse(response);
             return resp != null && resp.has("RequestId");
         } catch (Exception e) {
-            log.info("腾讯云轻量-[{}]请求异常：{}", action, e.getMessage());
+            log.error("腾讯云轻量-请求异常：{}", action, e);
             return false;
         }
     }
@@ -672,12 +668,12 @@ public class TencentLighthouseCaller implements BaseCaller {
             }
             JSONObject resp = json.getJSONObject("Response");
             if (resp.has("Error")) {
-                log.info("腾讯云轻量-响应错误：{}", resp.getJSONObject("Error"));
+                log.error("腾讯云轻量-响应错误：{}", resp.getJSONObject("Error"));
                 return null;
             }
             return resp;
         } catch (Exception e) {
-            log.info("腾讯云轻量-解析响应异常：{}", e.getMessage());
+            log.error("腾讯云轻量-解析响应异常", e);
             return null;
         }
     }
@@ -720,7 +716,7 @@ public class TencentLighthouseCaller implements BaseCaller {
             return "TC3-HMAC-SHA256 Credential=" + secretId + "/" + credentialScope
                     + ", SignedHeaders=content-type;host, Signature=" + signature;
         } catch (Exception e) {
-            log.info("腾讯云轻量-签名失败：{}", e.getMessage());
+            log.error("腾讯云轻量-签名失败", e);
             return "";
         }
     }

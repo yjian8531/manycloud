@@ -81,18 +81,17 @@ public class DigitalOceanCaller implements BaseCaller{
                         .instanceIds(Arrays.asList(instanceId))
                         .build();
             }else{
-
-                log.info("数字海洋-创建实例参数:{}",JSONObject.fromObject(param).toString());
-                log.info("数字海洋-创建实例结果:{}",result);
+                // param的user_data含root明文密码，result可能回显，均不可进日志
+                log.error("数字海洋-创建实例失败");
                 return CreateVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg(result)
+                        .msg(json.has("message") ? json.optString("message") : "DO接口返回错误")
                         .build();
             }
 
         }catch (Exception e){
 
-            e.printStackTrace();
+            log.error("digitalocean-op-fail", e);
             return CreateVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -107,8 +106,7 @@ public class DigitalOceanCaller implements BaseCaller{
         headerMap.put("Authorization","Bearer "+token);
         String str = HttpRequest.sendGet(url,headerMap);
         if(StringUtils.isEmpty(str) || JSONObject.fromObject(str).get("droplet") == null){
-            log.info("数字海洋-查询实例信息:{}",instanceId);
-            log.info("数字海洋-查询实例结果:{}",str);
+            log.error("数字海洋-查询实例失败");
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -186,8 +184,7 @@ public class DigitalOceanCaller implements BaseCaller{
         headerMap.put("Authorization","Bearer "+token);
         String str = HttpRequest.sendGet(url,headerMap);
         if(StringUtils.isEmpty(str) || JSONObject.fromObject(str).get("droplet") == null){
-            log.info("数字海洋-查询实例信息:{}",instanceId);
-            log.info("数字海洋-查询实例结果:{}",str);
+            log.error("数字海洋-查询实例失败");
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -271,8 +268,8 @@ public class DigitalOceanCaller implements BaseCaller{
             String result = HttpRequest.postJson(url, JSONObject.fromObject(param).toString(), headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("id") != null){
-                log.info("数字海洋实例[{}]-开机失败:{}",startSO.getInstanceId(),result);
                 String msg = json.getString("message");
+                log.error("数字海洋-开机失败：{}", msg);
                 return StartVO.builder()
                         .code(CommonUtil.FAIL_CODE)
                         .msg(msg)
@@ -286,7 +283,7 @@ public class DigitalOceanCaller implements BaseCaller{
 
         }catch (Exception e){
 
-            e.printStackTrace();
+            log.error("digitalocean-op-fail", e);
             return StartVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -311,7 +308,7 @@ public class DigitalOceanCaller implements BaseCaller{
             String result = HttpRequest.postJson(url, JSONObject.fromObject(param).toString(), headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("id") != null){
-                log.info("数字海洋实例[{}]-重启失败:{}",rebootSO.getInstanceId(),result);
+                log.error("数字海洋-重启失败");
                 String msg = json.getString("message");
                 return RebootVO.builder()
                         .code(CommonUtil.FAIL_CODE)
@@ -325,7 +322,7 @@ public class DigitalOceanCaller implements BaseCaller{
             }
 
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("digitalocean-op-fail", e);
             return RebootVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -350,7 +347,7 @@ public class DigitalOceanCaller implements BaseCaller{
             String result = HttpRequest.postJson(url, JSONObject.fromObject(param).toString(), headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("id") != null){
-                log.info("数字海洋实例[{}]-关机失败:{}",stopSO.getInstanceId(),result);
+                log.error("数字海洋-关机失败");
                 String msg = json.getString("message");
                 return StopVO.builder()
                         .code(CommonUtil.FAIL_CODE)
@@ -364,7 +361,7 @@ public class DigitalOceanCaller implements BaseCaller{
             }
 
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("digitalocean-op-fail", e);
             return StopVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -392,7 +389,7 @@ public class DigitalOceanCaller implements BaseCaller{
             String result = HttpRequest.postJson(url, JSONObject.fromObject(param).toString(), headerMap);
             JSONObject json = JSONObject.fromObject(result);
             if(json.get("id") != null){
-                log.info("数字海洋实例[{}]-重装失败:{}",reinstallSO.getInstanceId(),result);
+                log.error("数字海洋-重装失败");
                 String msg = json.getString("message");
                 return ReinstallVO.builder()
                         .code(CommonUtil.FAIL_CODE)
@@ -406,7 +403,7 @@ public class DigitalOceanCaller implements BaseCaller{
             }
 
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("digitalocean-op-fail", e);
             return ReinstallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -426,12 +423,12 @@ public class DigitalOceanCaller implements BaseCaller{
         headerMap.put("Authorization","Bearer "+token);
         try{
             String result = HttpRequest.sendDelete(url,headerMap);
-            log.info("数字海洋销毁API响应: {}", result);
+            
 
             // DigitalOcean DELETE API 成功时返回 204 No Content，响应体为空是正常的
             // 参考：https://docs.digitalocean.com/reference/api/reference/public-apis/
             if(result == null || result.trim().isEmpty()){
-                log.info("数字海洋实例[{}]-销毁成功(204 No Content)", destroySO.getInstanceId());
+                log.info("数字海洋-销毁成功(204 No Content)");
                 return DestroyVO.builder()
                         .code(CommonUtil.SUCCESS_CODE)
                         .msg(CommonUtil.SUCCESS_MSG)
@@ -443,15 +440,15 @@ public class DigitalOceanCaller implements BaseCaller{
             try{
                 json = JSONObject.fromObject(result);
             }catch(Exception jsonException){
-                log.error("数字海洋销毁响应不是JSON格式: instanceId={}, response={}", destroySO.getInstanceId(), result);
+                log.error("数字海洋-销毁响应不是JSON格式");
                 return DestroyVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg("API响应格式错误: " + result)
+                        .msg("API响应格式错误")
                         .build();
             }
 
             if(json.get("id") != null){
-                log.info("数字海洋实例[{}]-销毁失败:{}",destroySO.getInstanceId(),result);
+                log.error("数字海洋-销毁失败");
                 String msg = json.getString("message");
                 return DestroyVO.builder()
                         .code(CommonUtil.FAIL_CODE)
@@ -464,8 +461,7 @@ public class DigitalOceanCaller implements BaseCaller{
                         .build();
             }
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("数字海洋实例[{}]销毁异常:{}",destroySO.getInstanceId(),e.getMessage());
+            log.error("数字海洋-销毁异常", e);
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg("销毁异常: " + e.getMessage())

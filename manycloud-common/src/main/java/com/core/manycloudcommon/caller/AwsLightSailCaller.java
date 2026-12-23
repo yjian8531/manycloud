@@ -124,7 +124,7 @@ public class AwsLightSailCaller implements BaseCaller{
                             .bundleId(bundle)
                             .availabilityZone(zone)
                             .build());
-                    log.info("AWS LightSail 特殊用户创建实例（跳过EIP）: {}", instanceId);
+                    log.info("AWS LightSail 特殊用户创建实例成功（跳过EIP）");
                 }
                 // 普通用户：先创建EIP，再创建实例
                 else {
@@ -150,13 +150,12 @@ public class AwsLightSailCaller implements BaseCaller{
                             .availabilityZone(zone)
                             .bundleId(bundle)
                             .build());
-                    log.info("AWS LightSail 普通用户创建实例（含EIP，独立密钥）: {}", instanceId);
+                    log.info("AWS LightSail 普通用户创建实例成功（含EIP，独立密钥）");
                 }
 
                 instanceIds.add(instanceId);
             }catch (Exception e){
-                log.info("AWS LightSail 创建实例失败：{}",e.getMessage());
-                e.printStackTrace();
+                log.error("AWS LightSail 创建实例失败", e);
                 /** 创建失败时回收本轮已创建的EIP，避免留孤儿IP
                  *  （若失败发生在EIP创建之前eipId为null不处理；回收失败只记日志不再抛出，
                  *   因为存在"实例已建成功但后续步骤失败"的窗口，此时IP应保留） **/
@@ -165,9 +164,9 @@ public class AwsLightSailCaller implements BaseCaller{
                         caller.releaseStaticIp(ReleaseStaticIpRequest.builder()
                                 .staticIpName(eipId)
                                 .build());
-                        log.info("AWS LightSail 创建失败，已回收EIP[{}]", eipId);
+                        log.warn("AWS LightSail 创建失败，已回收EIP");
                     }catch (Exception ex){
-                        log.info("AWS LightSail EIP[{}]回收失败（可能实例已建，保留）", eipId);
+                        log.warn("AWS LightSail 创建失败，EIP回收失败（可能实例已建，保留）");
                     }
                 }
             }
@@ -250,12 +249,10 @@ public class AwsLightSailCaller implements BaseCaller{
                                     .build());
                         }
                         finalPublicIp = eip;
-                        log.info("AWS普通用户使用EIP: instanceId={}, eip={}", instanceId, finalPublicIp);
 
                     } else {
                         /** 特殊用户：无EIP，使用实例自带IP **/
                         finalPublicIp = instance.publicIpAddress();
-                        log.info("AWS特殊用户使用实例自带IP: instanceId={}, publicIp={}", instanceId, finalPublicIp);
                     }
 
                     QueryDetailVO odvo = QueryDetailVO.builder()
@@ -281,7 +278,7 @@ public class AwsLightSailCaller implements BaseCaller{
                 }
 
             }catch (Exception e){
-                e.printStackTrace();
+                log.error("AWS LightSail 查询实例详情异常", e);
             }
 
         }
@@ -348,7 +345,7 @@ public class AwsLightSailCaller implements BaseCaller{
                 queryDetailMap.put(instanceId,odvo);
 
             }catch (Exception e){
-                e.printStackTrace();
+                log.error("AWS LightSail 查询实例详情异常", e);
             }
 
         }
@@ -386,7 +383,7 @@ public class AwsLightSailCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("AWS主机[{}]-开机失败:{}",startSO.getInstanceId(),e.getMessage());
+            log.error("AWS主机-开机失败", e);
             return StartVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -407,7 +404,7 @@ public class AwsLightSailCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("AWS主机[{}]-重启失败:{}",rebootSO.getInstanceId(),e.getMessage());
+            log.error("AWS主机-重启失败", e);
             return RebootVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -428,7 +425,7 @@ public class AwsLightSailCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("AWS主机[{}]-关机失败:{}",stopSO.getInstanceId(),e.getMessage());
+            log.error("AWS主机-关机失败", e);
             return StopVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -483,7 +480,7 @@ public class AwsLightSailCaller implements BaseCaller{
                 caller.releaseStaticIp(ReleaseStaticIpRequest.builder()
                         .staticIpName(eipId)
                         .build());
-                log.info("AWS主机[{}]销毁后已释放EIP[{}]", destroySO.getInstanceId(), eipId);
+                log.info("AWS主机-销毁后已释放EIP");
             }
 
             return DestroyVO.builder()
@@ -492,7 +489,7 @@ public class AwsLightSailCaller implements BaseCaller{
                     .build();
 
         } catch (Exception e) {
-            log.info("AWS主机[{}]销毁失败:{}", destroySO.getInstanceId(), e.getMessage());
+            log.error("AWS主机-销毁失败", e);
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -552,8 +549,6 @@ public class AwsLightSailCaller implements BaseCaller{
             }
             Session session = jsch.getSession(sshUser, instance.publicIpAddress(), 22);
 
-            log.info("AWS LightSail SSH连接信息: 用户={}, IP={}", sshUser, instance.publicIpAddress());
-
             // 设置timeout时间
             session.setTimeout(60000000);
             // 为Session对象设置properties
@@ -563,7 +558,6 @@ public class AwsLightSailCaller implements BaseCaller{
             // 通过Session建立链接
             try {
                 session.connect();
-                log.info("AWS LightSail SSH连接成功！");
             } catch (Exception e) {
                 log.error("AWS LightSail SSH连接失败: {}", e.getMessage());
                 session.disconnect();
@@ -582,16 +576,12 @@ public class AwsLightSailCaller implements BaseCaller{
             };
 
             boolean cmdFailed = false;
-            for (int i = 0; i < command.length; i++) {
+            for (String cmd : command) {
                 try {
-                    log.info("AWS LightSail set pwd 执行命令:" + command[i]);
-                    String s = JSchConnectUtils.execCommand(session, command[i]);
-                    if (org.apache.commons.lang.StringUtils.isNotEmpty(s)) {
-                        log.info("AWS LightSail set pwd 执行结果:" + s);
-                    }
+                    JSchConnectUtils.execCommand(session, cmd);
                 } catch (Exception e) {
                     // 命令执行失败不能静默当成功，否则密码实际未改成但任务被标记完成
-                    log.error("AWS LightSail set pwd 命令执行失败：{}", e.getMessage(), e);
+                    log.error("AWS LightSail set pwd 命令执行失败", e);
                     cmdFailed = true;
                 }
 
@@ -609,8 +599,7 @@ public class AwsLightSailCaller implements BaseCaller{
                     .build();
 
         }catch (Exception e){
-            log.info("AWS LightSail 设置密码异常：{}",e.getMessage());
-            e.printStackTrace();
+            log.error("AWS LightSail 设置密码异常", e);
             return UpdatePwdVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())

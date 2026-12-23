@@ -76,7 +76,7 @@ public class OracleCaller implements BaseCaller{
         try{
             regionEntity = Region.fromRegionId(region);
         }catch (Exception e){
-            log.info(e.getMessage());
+            // 未知regionId走下方register兜底，无需日志
         }
         if(regionEntity == null){
             regionEntity = Region.register(region, Realm.OC1);
@@ -128,21 +128,19 @@ public class OracleCaller implements BaseCaller{
                     .launchInstanceDetails(launchInstanceDetails).build());
 
             if(response.getInstance() == null || response.getInstance().getId() == null){
-                log.info("Oracle-创建实例失败，参数:{}", createSO);
+                log.error("Oracle-创建实例失败：响应无实例ID");
                 return CreateVO.builder()
                         .code(CommonUtil.FAIL_CODE)
                         .msg("创建失败：响应无实例ID")
                         .build();
             }
-            log.info("Oracle-创建实例结果:{}", response.getInstance());
             return CreateVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .instanceIds(Arrays.asList(response.getInstance().getId()))
                     .build();
         }catch (Exception e){
-            log.info("Oracle-创建实例异常:{}", e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-创建实例异常", e);
             return CreateVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -260,7 +258,7 @@ public class OracleCaller implements BaseCaller{
             try{
                 unbindAndCleanFirewalls(instanceId);
             }catch (Exception e){
-                log.info("Oracle-实例{}销毁前安全组解绑异常（不阻塞销毁）：{}", instanceId, e.getMessage());
+                log.error("Oracle-实例销毁前安全组解绑异常（不阻塞销毁）", e);
             }
             ComputeClient client = ComputeClient.builder().build(adp);
             client.terminateInstance(TerminateInstanceRequest.builder()
@@ -270,8 +268,7 @@ public class OracleCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-实例[{}]销毁异常:{}", instanceId, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-实例销毁异常", e);
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -320,14 +317,12 @@ public class OracleCaller implements BaseCaller{
                                     .vcnId(getVcnId()).build())
                             .build());
             String groupId = response.getNetworkSecurityGroup().getId();
-            log.info("Oracle-创建安全组[{}]成功：{}", name, groupId);
 
             /** 添加规则：出站全放 + 入站22/指定端口 **/
             client.addNetworkSecurityGroupSecurityRules(AddNetworkSecurityGroupSecurityRulesRequest.builder()
                     .networkSecurityGroupId(groupId)
                     .addNetworkSecurityGroupSecurityRulesDetails(buildRulesDetails(createSecuritySO))
                     .build());
-            log.info("Oracle-安全组[{}]规则添加成功（出站全放+入站放行端口）", groupId);
 
             return CreateSecurityVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
@@ -335,8 +330,7 @@ public class OracleCaller implements BaseCaller{
                     .fwId(groupId)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-创建安全组[{}]异常:{}", name, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-创建安全组异常", e);
             return CreateSecurityVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -380,11 +374,10 @@ public class OracleCaller implements BaseCaller{
                         .msg("查询成功")
                         .build();
             }
-            log.info("Oracle-查到安全组:{}", nsgJson.optString("id"));
+            log.info("Oracle-查到安全组");
             return parseNsgData(nsgJson);
         }catch (Exception e){
-            log.info("Oracle-查安全组异常:{}", e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-查安全组异常", e);
             return QueryFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -432,9 +425,9 @@ public class OracleCaller implements BaseCaller{
                                     .nsgIds(nsgIds)
                                     .skipSourceDestCheck(true).build())
                             .build());
-                    log.info("Oracle-安全组[{}]绑定网卡[{}]成功", groupId, vnicId);
+                    log.info("Oracle-安全组绑定网卡成功");
                 }else{
-                    log.info("Oracle-安全组[{}]已绑定网卡[{}]，跳过", groupId, vnicId);
+                    log.info("Oracle-安全组已绑定网卡，跳过");
                 }
             }
             return GrantFirewallVO.builder()
@@ -443,8 +436,7 @@ public class OracleCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-绑定安全组[{}->{}]异常:{}", groupId, instanceId, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-绑定安全组异常", e);
             return GrantFirewallVO.builder()
                     .success(false)
                     .code(CommonUtil.FAIL_CODE)
@@ -501,8 +493,7 @@ public class OracleCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-更新安全组[{}]规则异常:{}", groupId, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-更新安全组规则异常", e);
             return UpdateFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -525,8 +516,7 @@ public class OracleCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-删除安全组[{}]异常:{}", groupId, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-删除安全组异常", e);
             return DeleteFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -547,7 +537,7 @@ public class OracleCaller implements BaseCaller{
                 vnicList = queryVnic(serviceNo);
             }catch (Exception e){
                 /** 实例已不存在（如已销毁），无绑定可解 **/
-                log.info("Oracle-实例[{}]查询网卡失败，视为无需解绑:{}", serviceNo, e.getMessage());
+                log.info("Oracle-实例查询网卡失败，视为无需解绑");
                 return RevokeFirewallVO.builder()
                         .code(CommonUtil.SUCCESS_CODE)
                         .msg("实例不存在，无需解绑")
@@ -574,7 +564,7 @@ public class OracleCaller implements BaseCaller{
                                 .nsgIds(new ArrayList<>())
                                 .skipSourceDestCheck(true).build())
                         .build());
-                log.info("Oracle-网卡[{}]解绑全部安全组成功", vnicId);
+                log.info("Oracle-网卡解绑全部安全组成功");
             }
             /** 清理无主NSG（无任何VNIC绑定才删，多机共用的保留） **/
             for(String nsgId : boundNsgIds){
@@ -585,9 +575,9 @@ public class OracleCaller implements BaseCaller{
                     try{
                         client.deleteNetworkSecurityGroup(DeleteNetworkSecurityGroupRequest.builder()
                                 .networkSecurityGroupId(nsgId).build());
-                        log.info("Oracle-清理无主安全组[{}]成功", nsgId);
+                        log.info("Oracle-清理无主安全组成功");
                     }catch (Exception e){
-                        log.info("Oracle-清理无主安全组[{}]失败:{}", nsgId, e.getMessage());
+                        log.error("Oracle-清理无主安全组失败", e);
                     }
                 }
             }
@@ -596,8 +586,7 @@ public class OracleCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-解绑清理实例[{}]安全组异常:{}", serviceNo, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-解绑清理实例安全组异常", e);
             return RevokeFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -655,8 +644,7 @@ public class OracleCaller implements BaseCaller{
                     .action(action)
                     .build());
         }catch (Exception e){
-            log.info("Oracle-实例[{}]{}异常:{}", instanceId, actionName, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-实例{}异常", actionName, e);
             throw new RuntimeException("Oracle-" + actionName + "失败：" + e.getMessage(), e);
         }
     }
@@ -754,8 +742,7 @@ public class OracleCaller implements BaseCaller{
                     .queryDetailMap(queryDetailMap)
                     .build();
         }catch (Exception e){
-            log.info("Oracle-查询实例[{}]异常:{}", instanceId, e.getMessage());
-            e.printStackTrace();
+            log.error("Oracle-查询实例异常", e);
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(e.getMessage())
@@ -815,17 +802,16 @@ public class OracleCaller implements BaseCaller{
             };
             for(String cmd : command){
                 try{
-                    log.info("Oracle-SSH改root密 执行命令:{}", cmd);
-                    String s = JSchConnectUtils.execCommand(session, cmd);
-                    log.info("Oracle-SSH改root密 执行结果:{}", s);
+                    // 命令含明文密码，内容绝不可进日志
+                    JSchConnectUtils.execCommand(session, cmd);
                 }catch (Exception e){
                     //命令执行失败不能静默当成功，否则密码实际未改成但任务被标记完成
-                    log.error("Oracle-SSH改root密 命令执行失败：{}", e.getMessage(), e);
+                    log.error("Oracle-SSH改root密 命令执行失败", e);
                     cmdFailed = true;
                 }
             }
         }catch (Exception e){
-            log.error("Oracle-SSH连接[{}]失败:{}", host, e.getMessage(), e);
+            log.error("Oracle-SSH改root密 SSH连接失败", e);
             return false;
         }finally {
             if(session != null && session.isConnected()){
@@ -857,7 +843,7 @@ public class OracleCaller implements BaseCaller{
             String displayName = vcn.getDisplayName();
             if(displayName != null && displayName.toLowerCase().startsWith("default")){
                 vcnId = vcn.getId();
-                log.info("Oracle-按默认名字匹配到VCN[{}]:{}", displayName, vcnId);
+                log.info("Oracle-按默认名字匹配到VCN");
                 return vcnId;
             }
         }
@@ -866,7 +852,7 @@ public class OracleCaller implements BaseCaller{
         if(StringUtils.isEmpty(vcnId)){
             throw new RuntimeException("Oracle-compartment下未找到VCN");
         }
-        log.info("Oracle-未找到default命名VCN，兜底使用第一个VCN:{}", vcnId);
+        log.info("Oracle-未找到default命名VCN，兜底使用第一个VCN");
         return vcnId;
     }
 
@@ -1036,7 +1022,7 @@ public class OracleCaller implements BaseCaller{
                 }
             }
         }catch (Exception e){
-            log.info("Oracle-查实例[{}]绑定NSG失败:{}", instanceId, e.getMessage());
+            log.error("Oracle-查实例绑定NSG失败", e);
         }
         return null;
     }
@@ -1097,7 +1083,7 @@ public class OracleCaller implements BaseCaller{
                 }
             }
         }catch (Exception e){
-            log.info("Oracle-查安全组[{}]规则失败:{}", fwId, e.getMessage());
+            log.error("Oracle-查安全组规则失败", e);
         }
         return vo;
     }

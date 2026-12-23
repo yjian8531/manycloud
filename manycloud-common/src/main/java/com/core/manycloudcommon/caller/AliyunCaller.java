@@ -55,7 +55,7 @@ public class AliyunCaller implements BaseCaller{
                     AliyunCaller aliyunCaller = new AliyunCaller(accountApi.getRegionId(),new Client(config));
                     aliyunClientMap.put(accountApi.getAccount()+":"+accountApi.getRegionId(),aliyunCaller);
                 }catch (Exception e){
-                    e.printStackTrace();
+                    log.error("aliyun-client-init-fail", e);
                 }
             }
             return aliyunClientMap.get(accountApi.getAccount()+":"+accountApi.getRegionId());
@@ -153,7 +153,6 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机创建结果:{}",result.toString());
             //主机服务ID
             JSONArray instanceIds = result.getJSONArray("InstanceIds");
             List<String> instanceIdList = new ArrayList<>();
@@ -166,8 +165,7 @@ public class AliyunCaller implements BaseCaller{
                     .instanceIds(instanceIds)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云-创建轻量级云主机失败：{}",e.getMessage());
+            log.error("aliyun-create-instance-fail", e);
             return CreateVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -270,8 +268,7 @@ public class AliyunCaller implements BaseCaller{
                     .build();
 
         }catch (Exception e){
-            log.info("阿里云主机[{}]查询失败:{}",param.get("InstanceIds"),e.getMessage());
-            e.printStackTrace();
+            log.error("阿里云主机查询失败:", e);
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -353,8 +350,7 @@ public class AliyunCaller implements BaseCaller{
                     .build();
 
         }catch (Exception e){
-            log.info("阿里云主机[{}]查询失败:{}",param.get("InstanceIds"),e.getMessage());
-            e.printStackTrace();
+            log.error("阿里云主机查询失败:", e);
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -379,14 +375,12 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机[{}]续费成功:{}",renewSO.getInstanceId(),result.toString());
             return RenewVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云-轻量级云主机[{}]实例续费失败：{}",renewSO.getInstanceId(),e.getMessage());
+            log.error("阿里云-轻量级云主机实例续费失败：", e);
             return RenewVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -411,14 +405,12 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机-开机成功:{}",result.toString());
             return StartVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云主机[{}]-开机失败：{}",startSO.getInstanceId(),e.getMessage());
+            log.error("阿里云主机-开机失败：", e);
             return StartVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -443,14 +435,12 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机-重启成功:{}",result.toString());
             return RebootVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云主机-[{}]-重启失败：{}",rebootSO.getInstanceId(),e.getMessage());
+            log.error("阿里云主机--重启失败：", e);
             return RebootVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -475,14 +465,12 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机-关机成功:{}",result.toString());
             return StopVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云-轻量级云主机{} 关机失败：{}",stopSO.getInstanceId(),e.getMessage());
+            log.error("阿里云-轻量级云主机 关机失败：", e);
             return StopVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -510,14 +498,12 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机-重装成功:{}",result.toString());
             return ReinstallVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云-轻量级云主机{} 重装失败：{}",reinstallSO.getInstanceId(),e.getMessage());
+            log.error("阿里云-轻量级云主机 重装失败：", e);
             return ReinstallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -567,14 +553,12 @@ public class AliyunCaller implements BaseCaller{
 
         try{
             JSONObject result = exec(acction,param);
-            log.info("阿里云主机-改密成功:{}",result.toString());
             return UpdatePwdVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }catch (Exception e){
-            e.printStackTrace();
-            log.info("阿里云-轻量级云主机{} 改密失败：{}",updatePwdSO.getInstanceId(),e.getMessage());
+            log.error("阿里云-轻量级云主机 改密失败：", e);
             return UpdatePwdVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -634,7 +618,6 @@ public class AliyunCaller implements BaseCaller{
 
         try {
             JSONObject result = execWithBody(action, param);  // 使用execWithBody方法
-            log.info("创建防火墙规则成功: {}", result.toString());
 
             return CreateSecurityVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
@@ -670,8 +653,7 @@ public class AliyunCaller implements BaseCaller{
 
         try {
             JSONObject result = exec(action, param);
-//            log.info("查询防火墙规则成功: {}", result.toString());
-
+//
             // 解析返回数据
             QueryFirewallVO vo = QueryFirewallVO.builder()
                     .requestId(result.getString("RequestId"))
@@ -745,7 +727,6 @@ public class AliyunCaller implements BaseCaller{
 
         try {
             JSONObject result = exec(acction, param);
-            log.info("创建防火墙模板规则成功: {}", result.toString());
 
             // 解析返回结果
             String requestId = result.getString("RequestId");
@@ -811,7 +792,6 @@ public class AliyunCaller implements BaseCaller{
 
         try {
             JSONObject result = exec(acction, param);
-            log.info("应用防火墙模板成功: {}", result.toString());
 
             // 解析返回结果
             String requestId = result.getString("RequestId");
@@ -889,7 +869,7 @@ public class AliyunCaller implements BaseCaller{
             JSONObject result = exec(acction,param);
             return result;
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("aliyun-api-exec-fail", e);
             return null;
         }
     }

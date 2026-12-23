@@ -79,7 +79,7 @@ public class RcloudCaller implements BaseCaller{
         if(StringUtils.isNotEmpty(createSO.getShareId())){
             eipMap = createEip(createSO.getShareId(), createSO.getPeriod());
             if(eipMap == null){
-                log.info("rcloud-预创建EIP失败（共享带宽{}可能无资源），下单终止", createSO.getShareId());
+                log.error("rcloud-预创建EIP失败（共享带宽可能无资源），下单终止");
                 return CreateVO.builder()
                         .code(CommonUtil.FAIL_CODE)
                         .msg("EIP资源不足，创建EIP失败")
@@ -124,9 +124,9 @@ public class RcloudCaller implements BaseCaller{
                 /** 主机创建成功：立即绑定预创建的EIP（绑定失败则释放EIP，由createQuery轮询兜底重新分配绑定） **/
                 if(eipMap != null){
                     if(bindIp(eipMap.get("id"),serviceNo)){
-                        log.info("rcloud-云主机{}绑定预创建EIP[{}]成功", serviceNo, eipMap.get("id"));
+                        log.info("rcloud-云主机绑定预创建EIP成功");
                     }else{
-                        log.info("rcloud-云主机{}绑定预创建EIP[{}]失败，释放EIP由轮询兜底重试", serviceNo, eipMap.get("id"));
+                        log.info("rcloud-云主机绑定预创建EIP失败，释放EIP由轮询兜底重试");
                         releaseEip(eipMap.get("id"));
                     }
                 }
@@ -136,26 +136,26 @@ public class RcloudCaller implements BaseCaller{
                         .instanceIds(Arrays.asList(serviceNo))
                         .build();
             }else{
-                log.info("rcloud-创建云主机失败：{}",str);
+                log.error("rcloud-创建云主机失败：{}", JSONObject.fromObject(str).optString("Message"));
                 if(eipMap != null){
                     /** 主机未创建成功，释放预创建的EIP避免闲置计费 **/
                     releaseEip(eipMap.get("id"));
                 }
                 return CreateVO.builder()
                         .code(CommonUtil.FAIL_CODE)
-                        .msg("创建云主机失败："+str)
+                        .msg("创建云主机失败：" + JSONObject.fromObject(str).optString("Message", "未知错误"))
                         .build();
             }
 
         }else{
-            log.info("rcloud-创建云主机失败：{}",str);
+            log.error("rcloud-创建云主机失败：{}", JSONObject.fromObject(str).optString("Message"));
             if(eipMap != null){
                 /** 主机未创建成功，释放预创建的EIP避免闲置计费 **/
                 releaseEip(eipMap.get("id"));
             }
             return CreateVO.builder()
                     .code(CommonUtil.FAIL_CODE)
-                    .msg("创建云主机失败："+str)
+                    .msg("创建云主机失败：" + JSONObject.fromObject(str).optString("Message", "未知错误"))
                     .build();
         }
 
@@ -237,10 +237,10 @@ public class RcloudCaller implements BaseCaller{
                             if(bindIp(publicIpId,serviceNo)){
                                 ip = eipMap.get("ip");
                             }else{
-                                log.info("rcloud-云主机{}绑定EIP[{}]失败，等待下轮重试", serviceNo, publicIpId);
+                                log.info("rcloud-云主机绑定EIP失败，等待下轮重试");
                             }
                         }else{
-                            log.info("rcloud-云主机{}创建EIP失败（共享带宽{}可能无资源），等待下轮重试", serviceNo, querySO.getShareId());
+                            log.info("rcloud-云主机创建EIP失败（共享带宽可能无资源），等待下轮重试");
                         }
 
                     }
@@ -318,7 +318,7 @@ public class RcloudCaller implements BaseCaller{
                     .queryDetailMap(queryDetailMap)
                     .build();
         }else{
-            log.info("rcloud-云主机{}查询实例失败：{}",JSONArray.fromObject(querySO.getInstanceIds()).toString(),str);
+            log.error("rcloud-云主机查询实例失败：{}", JSONObject.fromObject(str).optString("Message"));
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -424,7 +424,7 @@ public class RcloudCaller implements BaseCaller{
                     .queryDetailMap(queryDetailMap)
                     .build();
         }else{
-            log.info("ucloud-轻量级云主机{}查询实例失败：{}",JSONArray.fromObject(querySO.getInstanceIds()).toString(),str);
+            log.error("ucloud-轻量级云主机查询实例失败：{}", JSONObject.fromObject(str).optString("Message"));
             return QueryVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -470,10 +470,10 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-轻量级云主机[{}]实例续费失败：{}",renewSO.getInstanceId(),str);
+            log.error("Rcloud-轻量级云主机实例续费失败：{}", JSONObject.fromObject(str).optString("Message"));
             return RenewVO.builder()
                     .code(CommonUtil.FAIL_CODE)
-                    .msg("实例续费失败："+str)
+                    .msg("实例续费失败：" + JSONObject.fromObject(str).optString("Message", "未知错误"))
                     .build();
         }
     }
@@ -503,7 +503,7 @@ public class RcloudCaller implements BaseCaller{
             String hostStr = HttpRequest.post(url,hostParam);
             JSONObject hostJson = JSONObject.fromObject(hostStr);
             if(hostJson.getInt("RetCode") != 0 || !hostJson.has("UHostSet") || hostJson.getJSONArray("UHostSet").size() == 0){
-                log.info("Rcloud-主机[{}]查询失败，跳过EIP续费：{}",instanceId,hostStr);
+                log.info("Rcloud-主机查询失败，跳过EIP续费");
                 return;
             }
             String publicIp = null;
@@ -516,7 +516,7 @@ public class RcloudCaller implements BaseCaller{
                 }
             }
             if(publicIp == null){
-                log.info("Rcloud-主机[{}]无公网IP，跳过EIP续费",instanceId);
+                log.info("Rcloud-主机无公网IP，跳过EIP续费");
                 return;
             }
 
@@ -535,7 +535,7 @@ public class RcloudCaller implements BaseCaller{
             String queryStr = HttpRequest.post(url,queryParam);
             JSONObject queryJson = JSONObject.fromObject(queryStr);
             if(queryJson.getInt("RetCode") != 0 || !queryJson.has("EIPSet") || queryJson.getJSONArray("EIPSet").size() == 0){
-                log.info("Rcloud-主机[{}]公网IP[{}]未查到EIP，跳过EIP续费：{}",instanceId,publicIp,queryStr);
+                log.info("Rcloud-主机公网IP未查到EIP，跳过EIP续费");
                 return;
             }
             String eipId = queryJson.getJSONArray("EIPSet").getJSONObject(0).getString("EIPId");
@@ -555,12 +555,12 @@ public class RcloudCaller implements BaseCaller{
             String renewStr = HttpRequest.post(url,renewParam);
             JSONObject renewJson = JSONObject.fromObject(renewStr);
             if(renewJson.getInt("RetCode") == 0){
-                log.info("Rcloud-主机[{}]绑定的EIP[{}]续费成功",instanceId,eipId);
+                log.info("Rcloud-主机绑定的EIP续费成功");
             }else{
-                log.info("Rcloud-主机[{}]绑定的EIP[{}]续费失败（人工补续）：{}",instanceId,eipId,renewStr);
+                log.error("Rcloud-主机绑定的EIP续费失败（人工补续）");
             }
         }catch (Exception e){
-            log.info("Rcloud-主机[{}]EIP续费异常（不影响主机续费，人工补续）：{}",instanceId,e.getMessage());
+            log.error("Rcloud-主机EIP续费异常（不影响主机续费，人工补续）", e);
         }
     }
 
@@ -593,7 +593,7 @@ public class RcloudCaller implements BaseCaller{
         if(json.getInt("RetCode") == 0){
             return json.getString("FWId");
         }else{
-            log.info("Rcloud-创建防火墙{}失败：{}",name,str);
+            log.error("Rcloud-创建防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
             return null;
         }
     }
@@ -641,8 +641,6 @@ public class RcloudCaller implements BaseCaller{
 
             }
         }else {
-            log.info("Rcloud查防火墙请求参数："+ JSONObject.fromObject(param).toString());
-            log.info("Rcloud查防火墙响应结果："+str);
         }
         return groupId;
     }
@@ -675,7 +673,6 @@ public class RcloudCaller implements BaseCaller{
         if(json.getInt("RetCode") == 0){
             return true;
         }else{
-            log.info("ucloud-关联防火墙信息："+str);
             return false;
         }
     }
@@ -709,7 +706,7 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机[{}]开机失败：{}",startSO.getInstanceId(),str);
+            log.error("Rcloud-云主机开机失败：{}", JSONObject.fromObject(str).optString("Message"));
             return StartVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -746,7 +743,7 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机[{}]重启失败：{}",rebootSO.getInstanceId(),str);
+            log.error("Rcloud-云主机重启失败：{}", JSONObject.fromObject(str).optString("Message"));
             return RebootVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -783,7 +780,7 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机{} 关机失败：{}",stopSO.getInstanceId(),str);
+            log.error("Rcloud-云主机 关机失败：{}", JSONObject.fromObject(str).optString("Message"));
             return StopVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -822,7 +819,7 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机{} 修改自动续费[{}]失败：{}",updateAuteRenewSO.getInstanceId(),updateAuteRenewSO.getTad(),str);
+            log.error("Rcloud-云主机修改自动续费失败：{}", JSONObject.fromObject(str).optString("Message"));
             return UpdateAuteRenewVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -860,7 +857,7 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机[{}]修改密码失败：{}",updatePwdSO.getInstanceId(),str);
+            log.error("Rcloud-云主机修改密码失败：{}", JSONObject.fromObject(str).optString("Message"));
             return UpdatePwdVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -914,14 +911,14 @@ public class RcloudCaller implements BaseCaller{
         JSONObject json = JSONObject.fromObject(str);
 
         if (json.getInt("RetCode") == 0) {
-            log.info("Rcloud-创建防火墙{}成功：{}", createSecuritySO.getName(), json.getString("FWId"));
+            log.info("Rcloud-创建防火墙成功");
             return CreateSecurityVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .fwId(json.getString("FWId"))
                     .build();
         } else {
-            log.info("Rcloud-创建防火墙{}失败：{}", createSecuritySO.getName(), str);
+            log.error("Rcloud-创建防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
             return null;
         }
     }
@@ -989,7 +986,7 @@ public class RcloudCaller implements BaseCaller{
             String type = entry.getValue();
             // Type=0用户自建（可解绑）；Type=1等非0是官方推荐模板，不解绑（UCloud实测：官方Type=1，自建Type=0）
             if(!"0".equals(type)){
-                log.info("Rcloud-主机{}绑定的防火墙{}为官方模板(Type={})，跳过不解绑", resourceId, entry.getKey(), type);
+                log.info("Rcloud-主机绑定的防火墙为官方模板(Type={})，跳过不解绑", type);
                 continue;
             }
             groupIds.add(entry.getKey());
@@ -1041,7 +1038,7 @@ public class RcloudCaller implements BaseCaller{
                 }
             }
         } catch (Exception e) {
-            log.info("Rcloud-查询主机绑定防火墙异常：{}", e.getMessage());
+            log.error("Rcloud-查询主机绑定防火墙异常", e);
         }
         return fwIdTypeMap;
     }
@@ -1074,17 +1071,17 @@ public class RcloudCaller implements BaseCaller{
                         // Type=0用户自建；非0是官方推荐模板，跳过
                         String type = data.opt("Type") == null ? null : String.valueOf(data.opt("Type"));
                         if(!"0".equals(type)){
-                            log.info("Rcloud-主机{}绑定的防火墙{}为官方模板(Type={})，跳过", resourceId, data.optString("FirewallId"), type);
+                            log.info("Rcloud-主机绑定的防火墙为官方模板(Type={})，跳过", type);
                             continue;
                         }
                         return parseFirewallData(data);
                     }
                 }
             }else{
-                log.info("Rcloud-DescribeSecurityGroup失败：{}",str);
+                log.error("Rcloud-DescribeSecurityGroup失败：{}", JSONObject.fromObject(str).optString("Message"));
             }
         } catch (Exception e) {
-            log.info("Rcloud-按主机查询防火墙异常：{}", e.getMessage());
+            log.error("Rcloud-按主机查询防火墙异常", e);
         }
         return QueryFirewallVO.builder()
                 .code(CommonUtil.SUCCESS_CODE)
@@ -1176,7 +1173,7 @@ public class RcloudCaller implements BaseCaller{
                 }
             }
         }else{
-            log.info("Rcloud查防火墙失败：{}",str);
+            log.error("Rcloud查防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
         }
         return QueryFirewallVO.builder()
                 .groupId(groupId)
@@ -1221,14 +1218,14 @@ public class RcloudCaller implements BaseCaller{
         String str = HttpRequest.post(url,param);
         JSONObject json = JSONObject.fromObject(str);
         if(json.getInt("RetCode") == 0){
-            log.info("Rcloud-主机{}绑定防火墙{}成功", grantFirewallSO.getInstanceId(), grantFirewallSO.getGroupId());
+            log.info("Rcloud-主机绑定防火墙成功");
         }else{
-            log.info("Rcloud-主机{}绑定防火墙{}失败：{}", grantFirewallSO.getInstanceId(), grantFirewallSO.getGroupId(), str);
+            log.error("Rcloud-主机绑定防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
         }
         return GrantFirewallVO.builder()
                 .success(json.getInt("RetCode") == 0)
                 .code(json.getInt("RetCode") == 0 ? CommonUtil.SUCCESS_CODE : CommonUtil.FAIL_CODE)
-                .msg(json.getInt("RetCode") == 0 ? "绑定成功" : "绑定失败: " + str)
+                .msg(json.getInt("RetCode") == 0 ? "绑定成功" : "绑定失败: " + JSONObject.fromObject(str).optString("Message", "未知错误"))
                 .build();
     }
 
@@ -1259,13 +1256,13 @@ public class RcloudCaller implements BaseCaller{
         String str = HttpRequest.post(url,param);
         JSONObject json = JSONObject.fromObject(str);
         if(json.getInt("RetCode") == 0){
-            log.info("Rcloud-更新防火墙{}成功", updateFirewallSO.getFwId());
+            log.info("Rcloud-更新防火墙成功");
             return UpdateFirewallVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-更新防火墙{}失败：{}",updateFirewallSO.getFwId(),str);
+            log.error("Rcloud-更新防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
             return UpdateFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1308,9 +1305,9 @@ public class RcloudCaller implements BaseCaller{
             String str = HttpRequest.post(url,param);
             JSONObject json = JSONObject.fromObject(str);
             if(json.getInt("RetCode") == 0){
-                log.info("Rcloud-主机{}解绑防火墙{}成功", serviceNo, groupId);
+                log.info("Rcloud-主机解绑防火墙成功");
             }else{
-                log.info("Rcloud-主机{}解绑防火墙{}失败：{}", serviceNo, groupId, str);
+                log.error("Rcloud-主机解绑防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
             }
         }
         /** 解绑后只检查刚解绑的这些防火墙：无其他主机在用(ResourceCount=0)的删除，否则保留 **/
@@ -1334,7 +1331,7 @@ public class RcloudCaller implements BaseCaller{
                 String groupId = fwIdGroupIdMap.get(fwId);
                 if(StringUtils.isEmpty(groupId)){
                     // 查不到GroupId就没法精确查询，跳过（宁可不删，不拉全量误判）
-                    log.info("Rcloud-防火墙{}无GroupId映射，跳过清理", fwId);
+                    log.info("Rcloud-防火墙无GroupId映射，跳过清理");
                     continue;
                 }
                 Map<String,String> param = new TreeMap<>();
@@ -1350,7 +1347,7 @@ public class RcloudCaller implements BaseCaller{
                 String str = HttpRequest.post(url,param);
                 JSONObject json = JSONObject.fromObject(str);
                 if(json.getInt("RetCode") != 0){
-                    log.info("Rcloud-查询防火墙详情失败：{}",str);
+                    log.error("Rcloud-查询防火墙详情失败：{}", JSONObject.fromObject(str).optString("Message"));
                     continue;
                 }
                 JSONArray dataArray = json.optJSONArray("DataSet");
@@ -1362,13 +1359,13 @@ public class RcloudCaller implements BaseCaller{
                 if(resourceCount == 0){
                     DeleteFirewallVO delVO = deleteFirewall(DeleteFirewallSO.builder().fwId(fwId).build());
                     if(delVO != null && CommonUtil.SUCCESS_CODE.equals(delVO.getCode())){
-                        log.info("Rcloud-清理无绑定防火墙{}成功", fwId);
+                        log.info("Rcloud-清理无绑定防火墙成功");
                     }
                 }else{
-                    log.info("Rcloud-防火墙{}仍有{}台主机在使用，已保留不删除", fwId, resourceCount);
+                    log.info("Rcloud-防火墙仍有{}台主机在使用，已保留不删除", resourceCount);
                 }
             }catch (Exception e){
-                log.info("Rcloud-清理无绑定防火墙{}异常：{}", fwId, e.getMessage());
+                log.error("Rcloud-清理无绑定防火墙异常", e);
             }
         }
     }
@@ -1394,13 +1391,13 @@ public class RcloudCaller implements BaseCaller{
         String str = HttpRequest.post(url,param);
         JSONObject json = JSONObject.fromObject(str);
         if(json.getInt("RetCode") == 0){
-            log.info("Rcloud-删除防火墙{}成功", deleteFirewallSO.getFwId());
+            log.info("Rcloud-删除防火墙成功");
             return DeleteFirewallVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-删除防火墙{}失败：{}",deleteFirewallSO.getFwId(),str);
+            log.error("Rcloud-删除防火墙失败：{}", JSONObject.fromObject(str).optString("Message"));
             return DeleteFirewallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1481,7 +1478,7 @@ public class RcloudCaller implements BaseCaller{
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机{} 重装失败：{}",reinstallSO.getInstanceId(),str);
+            log.error("Rcloud-云主机 重装失败：{}", JSONObject.fromObject(str).optString("Message"));
             return ReinstallVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1497,7 +1494,7 @@ public class RcloudCaller implements BaseCaller{
     public DestroyVO destroy(DestroySO destroySO)throws Exception{
         /** UCloud要求主机必须先关机(SHUTOFF)才能销毁，否则报8204，这里先检查并关机 **/
         if(!waitUHostShutoff(destroySO.getInstanceId())){
-            log.info("Rcloud-云主机{} 销毁失败：主机未能关机",destroySO.getInstanceId());
+            log.error("Rcloud-云主机销毁失败：主机未能关机");
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1508,7 +1505,7 @@ public class RcloudCaller implements BaseCaller{
         try{
             unbindAndCleanFirewalls(destroySO.getInstanceId());
         }catch (Exception e){
-            log.info("Rcloud-主机{}销毁前防火墙解绑异常（不阻塞销毁）：{}",destroySO.getInstanceId(),e.getMessage());
+            log.error("Rcloud-主机销毁前防火墙解绑异常（不阻塞销毁）", e);
         }
         Map<String,String> param = new TreeMap<>();
         param.put("Action","TerminateUHostInstance");
@@ -1523,14 +1520,13 @@ public class RcloudCaller implements BaseCaller{
         String str = HttpRequest.post(url,param);
         JSONObject json = JSONObject.fromObject(str);
         if(json.getInt("RetCode") == 0){
-            log.info("Rcloud-云主机{} 销毁成功", destroySO.getInstanceId());
+            log.info("Rcloud-云主机销毁成功");
             return DestroyVO.builder()
                     .code(CommonUtil.SUCCESS_CODE)
                     .msg(CommonUtil.SUCCESS_MSG)
                     .build();
         }else{
-            log.info("Rcloud-云主机{} 销毁参数：{}", destroySO.getInstanceId(), JSONObject.fromObject(param).toString());
-            log.info("Rcloud-云主机{} 销毁失败：{}",destroySO.getInstanceId(),str);
+            log.error("Rcloud-云主机 销毁失败：{}", JSONObject.fromObject(str).optString("Message"));
             return DestroyVO.builder()
                     .code(CommonUtil.FAIL_CODE)
                     .msg(CommonUtil.FAIL_MSG)
@@ -1553,7 +1549,7 @@ public class RcloudCaller implements BaseCaller{
         /** 先关机 **/
         StopVO stopVO = stop(StopSO.builder().instanceId(instanceId).build());
         if(CommonUtil.FAIL_CODE == stopVO.getCode()){
-            log.info("Rcloud-云主机{} 销毁前关机失败",instanceId);
+            log.error("Rcloud-云主机销毁前关机失败");
             return false;
         }
         /** 轮询等待关机完成，最多等120秒 **/
@@ -1568,7 +1564,7 @@ public class RcloudCaller implements BaseCaller{
                 return true;
             }
         }
-        log.info("Rcloud-云主机{} 等待关机超频，当前状态：{}",instanceId,state);
+        log.info("Rcloud-云主机等待关机超频，当前状态：{}",state);
         return false;
     }
 
@@ -1618,7 +1614,7 @@ public class RcloudCaller implements BaseCaller{
             String str = HttpRequest.post(url,param);
             return str;
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("rcloud-api-exec-fail", e);
             return null;
         }
 
@@ -1674,8 +1670,6 @@ public class RcloudCaller implements BaseCaller{
                 return null;
             }
         }else{
-            log.info("Rcloud创建E-IP请求参数："+JSONObject.fromObject(param).toString());
-            log.info("Rcloud创建E-IP响应结果："+str);
             return null;
         }
     }
@@ -1709,8 +1703,6 @@ public class RcloudCaller implements BaseCaller{
         if(result.getInt("RetCode") == 0){
             return true;
         }else{
-            log.info("Rcloud IP绑定主机请求参数："+JSONObject.fromObject(param).toString());
-            log.info("Rcloud IP绑定主机响应结果："+str);
             return false;
         }
     }
@@ -1738,12 +1730,12 @@ public class RcloudCaller implements BaseCaller{
             String str = HttpRequest.post(url,param);
             JSONObject result = JSONObject.fromObject(str);
             if(result.getInt("RetCode") == 0){
-                log.info("rcloud-释放EIP[{}]成功",eipId);
+                log.info("rcloud-释放EIP成功");
             }else{
-                log.info("rcloud-释放EIP[{}]失败：{}",eipId,str);
+                log.error("rcloud-释放EIP失败：{}", JSONObject.fromObject(str).optString("Message"));
             }
         }catch (Exception e){
-            log.info("rcloud-释放EIP[{}]异常：{}",eipId,e.getMessage());
+            log.error("rcloud-释放EIP异常", e);
         }
     }
 
